@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "skip_line": [
+    "^(#|$)",
+    "^eval ",
+    "^[A-Za-z_0-9]+\\(\\) \\{"
+  ],
+  "replace": [
+    {
+      "name": "test_n_to_z",
+      "old": " -n ",
+      "new": " -z "
+    },
+    {
+      "name": "test_z_to_n",
+      "old": " -z ",
+      "new": " -n "
+    },
+    {
+      "name": "and_to_or",
+      "old": " && ",
+      "new": " || "
+    },
+    {
+      "name": "or_to_and",
+      "old": " || ",
+      "new": " && "
+    },
+    {
+      "name": "return1_to_return0",
+      "old": "return 1",
+      "new": "return 0"
+    },
+    {
+      "name": "eq_to_ne",
+      "old": " == ",
+      "new": " != "
+    },
+    {
+      "name": "gt_to_lt",
+      "old": " > ",
+      "new": " < "
+    },
+    {
+      "name": "plus1_to_plus2",
+      "old": " + 1",
+      "new": " + 2"
+    },
+    {
+      "name": "minus1day_to_plus1day",
+      "old": " -1 day",
+      "new": " +1 day"
+    }
+  ],
+  "delete_statement": {
+    "name": "delete_statement",
+    "pattern": "^(query\\+=|\\[\\[.*\\]\\] && query\\+=|return |echo |ret=|argc_[a-z_]+=)",
+    "with": ":"
+  },
+  "strings": {
+    "marker": "XX",
+    "wrap_name": "string_wrap",
+    "message_name": "message_replace",
+    "message_commands": [
+      "echo",
+      "printf"
+    ],
+    "message_redirect": "^(1?>&2|>/dev/stderr)$"
+  },
+  "jq": {
+    "commands": [
+      "jq"
+    ],
+    "options_with_name_and_value": [
+      "--arg",
+      "--argjson",
+      "--slurpfile",
+      "--rawfile"
+    ],
+    "options_with_one_value": [
+      "--indent",
+      "-f",
+      "--from-file",
+      "-L"
+    ],
+    "replace": [
+      {
+        "name": "jq_ge_to_gt",
+        "old": " >= ",
+        "new": " > "
+      },
+      {
+        "name": "jq_gt_to_ge",
+        "old": " > ",
+        "new": " >= "
+      },
+      {
+        "name": "jq_le_to_lt",
+        "old": " <= ",
+        "new": " < "
+      },
+      {
+        "name": "jq_lt_to_le",
+        "old": " < ",
+        "new": " <= "
+      },
+      {
+        "name": "jq_eq_to_ne",
+        "old": " == ",
+        "new": " != "
+      },
+      {
+        "name": "jq_ne_to_eq",
+        "old": " != ",
+        "new": " == "
+      },
+      {
+        "name": "jq_and_to_or",
+        "old": " and ",
+        "new": " or "
+      },
+      {
+        "name": "jq_or_to_and",
+        "old": " or ",
+        "new": " and "
+      },
+      {
+        "name": "jq_add_to_sub",
+        "old": " + ",
+        "new": " - "
+      },
+      {
+        "name": "jq_sub_to_add",
+        "old": " - ",
+        "new": " + "
+      },
+      {
+        "name": "jq_mul_to_div",
+        "old": " * ",
+        "new": " / "
+      },
+      {
+        "name": "jq_div_to_mul",
+        "old": " / ",
+        "new": " * "
+      },
+      {
+        "name": "jq_floor_to_ceil",
+        "old": " | floor",
+        "new": " | ceil"
+      },
+      {
+        "name": "jq_ceil_to_floor",
+        "old": " | ceil",
+        "new": " | floor"
+      }
+    ],
+    "int": [
+      {
+        "name": "jq_int_plus1",
+        "delta": 1
+      },
+      {
+        "name": "jq_int_minus1",
+        "delta": -1
+      }
+    ],
+    "string_wrap": {
+      "name": "jq_string_wrap",
+      "marker": "XX"
+    }
+  }
+}

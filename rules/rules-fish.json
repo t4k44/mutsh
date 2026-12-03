@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "skip_line": [
+    "^(#|$)",
+    "^function ",
+    "^(end|else)$"
+  ],
+  "replace": [
+    {"name": "test_n_to_z", "old": " -n ", "new": " -z "},
+    {"name": "test_z_to_n", "old": " -z ", "new": " -n "},
+    {"name": "test_f_to_d", "old": "test -f ", "new": "test -d "},
+    {"name": "test_d_to_f", "old": "test -d ", "new": "test -f "},
+    {"name": "and_to_or", "old": " && ", "new": " || "},
+    {"name": "or_to_and", "old": " || ", "new": " && "},
+    {"name": "and_cmd_to_or", "old": "; and ", "new": "; or "},
+    {"name": "or_cmd_to_and", "old": "; or ", "new": "; and "},
+    {"name": "not_removed_if", "old": "if not ", "new": "if "},
+    {"name": "not_removed_and", "old": "; and not ", "new": "; and "},
+    {"name": "return1_to_return0", "old": "return 1", "new": "return 0"},
+    {"name": "return0_to_return1", "old": "return 0", "new": "return 1"},
+    {"name": "eq_to_ne", "old": " -eq ", "new": " -ne "},
+    {"name": "ne_to_eq", "old": " -ne ", "new": " -eq "},
+    {"name": "gt_to_lt", "old": " -gt ", "new": " -lt "},
+    {"name": "lt_to_gt", "old": " -lt ", "new": " -gt "},
+    {"name": "str_eq_to_ne", "old": " = ", "new": " != "},
+    {"name": "plus1_to_plus2", "old": " + 1", "new": " + 2"}
+  ],
+  "delete_statement": {
+    "name": "delete_statement",
+    "pattern": "^(return |echo |set -[lgxe]+ |functions -e )",
+    "with": "true"
+  },
+  "strings": {
+    "marker": "XX",
+    "wrap_name": "string_wrap",
+    "message_name": "message_replace",
+    "message_commands": [],
+    "message_redirect": "^$"
+  },
+  "jq": {
+    "commands": [],
+    "options_with_name_and_value": [],
+    "options_with_one_value": [],
+    "replace": [],
+    "int": [],
+    "string_wrap": {"name": "jq_string_wrap", "marker": "XX"}
+  }
+}
