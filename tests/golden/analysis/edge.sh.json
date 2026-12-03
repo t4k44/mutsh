@@ -1,0 +1,266 @@
+{
+  "comments": [
+    {
+      "end": 19,
+      "start": 0
+    },
+    {
+      "end": 42,
+      "start": 20
+    },
+    {
+      "end": 82,
+      "start": 74
+    },
+    {
+      "end": 150,
+      "start": 136
+    },
+    {
+      "end": 191,
+      "start": 176
+    },
+    {
+      "end": 489,
+      "start": 479
+    },
+    {
+      "end": 970,
+      "start": 964
+    }
+  ],
+  "fragments": [
+    {
+      "after_var": false,
+      "end": 70,
+      "kind": "data",
+      "start": 68
+    },
+    {
+      "after_var": false,
+      "end": 99,
+      "kind": "data",
+      "start": 93
+    },
+    {
+      "after_var": true,
+      "end": 105,
+      "kind": "data",
+      "start": 104
+    },
+    {
+      "after_var": false,
+      "end": 161,
+      "kind": "message",
+      "start": 157
+    },
+    {
+      "after_var": true,
+      "end": 169,
+      "kind": "message",
+      "start": 166
+    },
+    {
+      "after_var": false,
+      "end": 200,
+      "kind": "message",
+      "start": 198
+    },
+    {
+      "after_var": false,
+      "end": 216,
+      "kind": "message",
+      "start": 213
+    },
+    {
+      "after_var": false,
+      "end": 250,
+      "kind": "data",
+      "start": 237
+    },
+    {
+      "after_var": false,
+      "end": 264,
+      "kind": "message",
+      "start": 260
+    },
+    {
+      "after_var": false,
+      "end": 271,
+      "kind": "message",
+      "start": 267
+    },
+    {
+      "after_var": false,
+      "end": 298,
+      "kind": "data",
+      "start": 290
+    },
+    {
+      "after_var": false,
+      "end": 329,
+      "kind": "data",
+      "start": 322
+    },
+    {
+      "after_var": false,
+      "end": 357,
+      "kind": "data",
+      "start": 337
+    },
+    {
+      "after_var": false,
+      "end": 367,
+      "kind": "data",
+      "start": 365
+    },
+    {
+      "after_var": false,
+      "end": 370,
+      "kind": "data",
+      "start": 369
+    },
+    {
+      "after_var": false,
+      "end": 373,
+      "kind": "data",
+      "start": 372
+    },
+    {
+      "after_var": false,
+      "end": 422,
+      "kind": "data",
+      "start": 396
+    },
+    {
+      "after_var": true,
+      "end": 431,
+      "kind": "data",
+      "start": 427
+    },
+    {
+      "after_var": false,
+      "end": 476,
+      "kind": "data",
+      "start": 452
+    },
+    {
+      "after_var": false,
+      "end": 504,
+      "kind": "data",
+      "start": 497
+    },
+    {
+      "after_var": false,
+      "end": 699,
+      "kind": "data",
+      "start": 685
+    },
+    {
+      "after_var": false,
+      "end": 936,
+      "kind": "data",
+      "start": 934
+    },
+    {
+      "after_var": false,
+      "end": 960,
+      "kind": "data",
+      "start": 955
+    },
+    {
+      "after_var": false,
+      "end": 995,
+      "kind": "data",
+      "start": 993
+    },
+    {
+      "after_var": false,
+      "end": 1009,
+      "kind": "data",
+      "start": 1004
+    },
+    {
+      "after_var": false,
+      "end": 1030,
+      "kind": "data",
+      "start": 1025
+    },
+    {
+      "after_var": false,
+      "end": 1049,
+      "kind": "data",
+      "start": 1046
+    },
+    {
+      "after_var": false,
+      "end": 1055,
+      "kind": "data",
+      "start": 1052
+    },
+    {
+      "after_var": false,
+      "end": 1106,
+      "kind": "message",
+      "start": 1095
+    },
+    {
+      "after_var": false,
+      "end": 1136,
+      "kind": "data",
+      "start": 1129
+    },
+    {
+      "after_var": false,
+      "end": 1168,
+      "kind": "data",
+      "start": 1162
+    },
+    {
+      "after_var": false,
+      "end": 1174,
+      "kind": "data",
+      "start": 1171
+    },
+    {
+      "after_var": false,
+      "end": 1199,
+      "kind": "data",
+      "start": 1197
+    },
+    {
+      "after_var": true,
+      "end": 1206,
+      "kind": "data",
+      "start": 1204
+    }
+  ],
+  "jq_programs": [
+    {
+      "end": 533,
+      "start": 513,
+      "variables": []
+    },
+    {
+      "end": 592,
+      "start": 581,
+      "variables": [
+        "a",
+        "n"
+      ]
+    },
+    {
+      "end": 630,
+      "start": 628,
+      "variables": []
+    },
+    {
+      "end": 829,
+      "start": 769,
+      "variables": [
+        "limit"
+      ]
+    }
+  ],
+  "lang": "bash"
+}

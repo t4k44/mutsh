@@ -1,17 +1,13 @@
-// A 段階: ルールのフィールドと RESULTS / LEDGER は、B 段階以降で使う。使い始めたらこの行を消す。
-#![allow(dead_code)]
-
-mod cli;
-mod lang;
-mod rules;
-
+use std::fs;
 use std::io;
+use std::path::Path;
 use std::process::ExitCode;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::{CommandFactory, Parser};
 
-use cli::{Cli, Command, GenArgs};
+use mutsh::cli::{Cli, Command, GenArgs};
+use mutsh::rules;
 
 /// 未実装のコマンドの終了コード(EX_SOFTWARE)。Python 版の 0 / 1 / 2 / 130 とは混ざらない値にしてある。
 const NOT_IMPLEMENTED: u8 = 70;
@@ -26,8 +22,9 @@ fn main() -> ExitCode {
     }
 }
 
-/// A 段階: ここまでで確かめるのは、CLI と、ルールを読めること。mutant の生成は B・C 段階で足す。
-fn load_and_report(target: &std::path::Path, args: &GenArgs) -> Result<()> {
+/// B 段階: ここまでで確かめるのは、CLI と、ルールを読めることと、対象を解析できること。
+/// mutant の生成は C 段階で足す。
+fn load_and_analyze(target: &Path, args: &GenArgs) -> Result<()> {
     let lang = args.lang.pick(target);
     let rules = rules::load(args.rules.as_deref(), lang)?;
     eprintln!(
@@ -36,6 +33,15 @@ fn load_and_report(target: &std::path::Path, args: &GenArgs) -> Result<()> {
         rules.skip_line.len(),
         rules.replace.len(),
         rules.jq.replace.len()
+    );
+    let text = fs::read_to_string(target).with_context(|| format!("{} を読めません", target.display()))?;
+    let info = lang.analyze(&text, &rules)?;
+    eprintln!(
+        "[B 段階] {} を解析しました: comment {} / 文字列 {} / jq プログラム {}",
+        target.display(),
+        info.comments.len(),
+        info.fragments.len(),
+        info.jq_programs.len()
     );
     Ok(())
 }
@@ -47,16 +53,16 @@ fn run(cli: Cli) -> Result<ExitCode> {
             return Ok(ExitCode::SUCCESS);
         }
         Command::List(a) => {
-            load_and_report(&a.target, &a.generate)?;
+            load_and_analyze(&a.target, &a.generate)?;
             "list"
         }
         Command::Run(a) => {
-            load_and_report(&a.target, &a.generate)?;
+            load_and_analyze(&a.target, &a.generate)?;
             "run"
         }
         Command::Report(_) => "report",
         Command::Ignore(_) => "ignore",
     };
-    eprintln!("mutsh {name}: まだ実装していません(B 段階以降)");
+    eprintln!("mutsh {name}: まだ実装していません(C 段階以降)");
     Ok(ExitCode::from(NOT_IMPLEMENTED))
 }

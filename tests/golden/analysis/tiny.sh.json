@@ -1,0 +1,40 @@
+{
+  "comments": [
+    {
+      "end": 19,
+      "start": 0
+    },
+    {
+      "end": 59,
+      "start": 20
+    }
+  ],
+  "fragments": [
+    {
+      "after_var": false,
+      "end": 123,
+      "kind": "message",
+      "start": 104
+    },
+    {
+      "after_var": false,
+      "end": 190,
+      "kind": "data",
+      "start": 184
+    },
+    {
+      "after_var": false,
+      "end": 231,
+      "kind": "data",
+      "start": 225
+    },
+    {
+      "after_var": false,
+      "end": 250,
+      "kind": "data",
+      "start": 244
+    }
+  ],
+  "jq_programs": [],
+  "lang": "bash"
+}

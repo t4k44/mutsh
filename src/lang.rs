@@ -2,7 +2,11 @@
 
 use std::path::Path;
 
+use anyhow::Result;
 use clap::ValueEnum;
+
+use crate::rules::Rules;
+use crate::syntax::{self, Analysis};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum LangChoice {
@@ -33,6 +37,14 @@ impl Lang {
         match self {
             Lang::Bash => "bash",
             Lang::Fish => "fish",
+        }
+    }
+
+    /// コメント・文字列・jq の位置を取り出す。fish は comment だけ(Python 版と同じ)。
+    pub fn analyze(self, text: &str, rules: &Rules) -> Result<Analysis> {
+        match self {
+            Lang::Bash => syntax::analyze(text, rules),
+            Lang::Fish => syntax::analyze_fish(text),
         }
     }
 
