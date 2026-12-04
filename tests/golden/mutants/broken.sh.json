@@ -1,0 +1,245 @@
+{
+  "default": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 51,
+        "id": "3bf3a569e0",
+        "jq": null,
+        "line": 3,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"closed\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 34
+      },
+      {
+        "col": 1,
+        "end": 100,
+        "id": "b6332bceea",
+        "jq": null,
+        "line": 5,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"unterminated 日本語",
+        "repl": ":",
+        "skip": null,
+        "start": 78
+      }
+    ]
+  },
+  "first_only": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 51,
+        "id": "3bf3a569e0",
+        "jq": null,
+        "line": 3,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"closed\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 34
+      },
+      {
+        "col": 1,
+        "end": 100,
+        "id": "b6332bceea",
+        "jq": null,
+        "line": 5,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"unterminated 日本語",
+        "repl": ":",
+        "skip": null,
+        "start": 78
+      }
+    ]
+  },
+  "jq_ops": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 51,
+        "id": "3bf3a569e0",
+        "jq": null,
+        "line": 3,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"closed\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 34
+      },
+      {
+        "col": 1,
+        "end": 100,
+        "id": "b6332bceea",
+        "jq": null,
+        "line": 5,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"unterminated 日本語",
+        "repl": ":",
+        "skip": null,
+        "start": 78
+      }
+    ]
+  },
+  "no_pragma": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 51,
+        "id": "3bf3a569e0",
+        "jq": null,
+        "line": 3,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"closed\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 34
+      },
+      {
+        "col": 1,
+        "end": 100,
+        "id": "b6332bceea",
+        "jq": null,
+        "line": 5,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"unterminated 日本語",
+        "repl": ":",
+        "skip": null,
+        "start": 78
+      }
+    ]
+  },
+  "strings_all": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 51,
+        "id": "3bf3a569e0",
+        "jq": null,
+        "line": 3,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"closed\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 34
+      },
+      {
+        "col": 7,
+        "end": 46,
+        "id": "031f90d9e6",
+        "jq": null,
+        "line": 3,
+        "mutated": "echo \"XX\" >&2",
+        "op": "message_replace",
+        "original": "echo \"closed\" >&2",
+        "repl": "XX",
+        "skip": null,
+        "start": 40
+      },
+      {
+        "col": 1,
+        "end": 100,
+        "id": "b6332bceea",
+        "jq": null,
+        "line": 5,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"unterminated 日本語",
+        "repl": ":",
+        "skip": null,
+        "start": 78
+      }
+    ]
+  },
+  "strings_all+jq_ops": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 51,
+        "id": "3bf3a569e0",
+        "jq": null,
+        "line": 3,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"closed\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 34
+      },
+      {
+        "col": 7,
+        "end": 46,
+        "id": "031f90d9e6",
+        "jq": null,
+        "line": 3,
+        "mutated": "echo \"XX\" >&2",
+        "op": "message_replace",
+        "original": "echo \"closed\" >&2",
+        "repl": "XX",
+        "skip": null,
+        "start": 40
+      },
+      {
+        "col": 1,
+        "end": 100,
+        "id": "b6332bceea",
+        "jq": null,
+        "line": 5,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"unterminated 日本語",
+        "repl": ":",
+        "skip": null,
+        "start": 78
+      }
+    ]
+  },
+  "strings_data": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 51,
+        "id": "3bf3a569e0",
+        "jq": null,
+        "line": 3,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"closed\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 34
+      },
+      {
+        "col": 1,
+        "end": 100,
+        "id": "b6332bceea",
+        "jq": null,
+        "line": 5,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"unterminated 日本語",
+        "repl": ":",
+        "skip": null,
+        "start": 78
+      }
+    ]
+  }
+}

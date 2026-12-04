@@ -1,0 +1,19 @@
+{
+  "comments": [
+    {
+      "end": 19,
+      "start": 0
+    },
+    {
+      "end": 40,
+      "start": 20
+    },
+    {
+      "end": 79,
+      "start": 56
+    }
+  ],
+  "fragments": [],
+  "jq_programs": [],
+  "lang": "bash"
+}

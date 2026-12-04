@@ -1,0 +1,10 @@
+   4  df147f4820  test_z_to_n            if [[ -z "$name" ]]; then  =>  if [[ -n "$name" ]]; then
+   5  41e52fb74c  delete_statement       echo "usage: tiny.sh NAME" >&2  =>  :
+   8  44b2f4041d  test_n_to_z            [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -z "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"
+   8  597c8baf05  test_n_to_z            [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -n "$name" ]] && [[ -z "$2" ]] && echo "extra=$2"
+   8  2a2f2e28b8  and_to_or              [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -n "$name" ]] || [[ -n "$2" ]] && echo "extra=$2"
+   8  34c8c6d9f8  and_to_or              [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -n "$name" ]] && [[ -n "$2" ]] || echo "extra=$2"
+   9  7cde7b7b07  plus1_to_plus2         count=$(( ${3:-1} + 1 ))  =>  count=$(( ${3:-1} + 2 ))
+  10  3d6681a642  delete_statement       echo "hello $name"  =>  :
+  11  1ba76917ee  delete_statement       echo "count=$count"  =>  :
+9 mutants

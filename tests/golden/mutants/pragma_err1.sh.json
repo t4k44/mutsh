@@ -1,0 +1,51 @@
+{
+  "default": {
+    "error": "5 行目: skip-start が入れ子です(3 行目から開いたまま)"
+  },
+  "first_only": {
+    "error": "5 行目: skip-start が入れ子です(3 行目から開いたまま)"
+  },
+  "jq_ops": {
+    "error": "5 行目: skip-start が入れ子です(3 行目から開いたまま)"
+  },
+  "no_pragma": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 8,
+        "end": 70,
+        "id": "eaf3106751",
+        "jq": null,
+        "line": 4,
+        "mutated": "a=$(( 1 + 2 ))",
+        "op": "plus1_to_plus2",
+        "original": "a=$(( 1 + 1 ))",
+        "repl": " + 2",
+        "skip": null,
+        "start": 66
+      },
+      {
+        "col": 8,
+        "end": 106,
+        "id": "264611daa1",
+        "jq": null,
+        "line": 6,
+        "mutated": "b=$(( 2 + 2 ))",
+        "op": "plus1_to_plus2",
+        "original": "b=$(( 2 + 1 ))",
+        "repl": " + 2",
+        "skip": null,
+        "start": 102
+      }
+    ]
+  },
+  "strings_all": {
+    "error": "5 行目: skip-start が入れ子です(3 行目から開いたまま)"
+  },
+  "strings_all+jq_ops": {
+    "error": "5 行目: skip-start が入れ子です(3 行目から開いたまま)"
+  },
+  "strings_data": {
+    "error": "5 行目: skip-start が入れ子です(3 行目から開いたまま)"
+  }
+}

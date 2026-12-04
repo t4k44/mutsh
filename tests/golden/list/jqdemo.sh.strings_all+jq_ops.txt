@@ -1,0 +1,8 @@
+   5  c8788a1e41  jq_gt_to_ge            state=$(jq -r --argjson limit "$limit" 'length as $n | if $n > $limit then "full" else "partial" end' <<<"$items")  =>  state=$(jq -r --argjson limit "$limit" 'length as $n | if $n >= $limit then "full" else "partial" end' <<<"$items")
+   5  81f8b4be6f  jq_string_wrap         state=$(jq -r --argjson limit "$limit" 'length as $n | if $n > $limit then "full" else "partial" end' <<<"$items")  =>  state=$(jq -r --argjson limit "$limit" 'length as $n | if $n > $limit then "XXfullXX" else "partial" end' <<<"$items")
+   5  fcddbf50fe  jq_string_wrap         state=$(jq -r --argjson limit "$limit" 'length as $n | if $n > $limit then "full" else "partial" end' <<<"$items")  =>  state=$(jq -r --argjson limit "$limit" 'length as $n | if $n > $limit then "full" else "XXpartialXX" end' <<<"$items")
+   6  2d60e74491  delete_statement       echo "state=$state"  =>  :
+   6  58e9f99951  string_wrap            echo "state=$state"  =>  echo "XXstate=XX$state"
+   7  43f62b58b2  delete_statement       echo "checked" >&2  =>  :
+   7  1b31c0c833  message_replace        echo "checked" >&2  =>  echo "XX" >&2
+7 mutants

@@ -1,0 +1,96 @@
+   5  6bf9822554  test_n_to_z            if [[ -n "$name" ]] && [[ -z "$2" ]]; then  =>  if [[ -z "$name" ]] && [[ -z "$2" ]]; then
+   5  1d000eb3b6  test_z_to_n            if [[ -n "$name" ]] && [[ -z "$2" ]]; then  =>  if [[ -n "$name" ]] && [[ -n "$2" ]]; then
+   5  6733f5de2a  and_to_or              if [[ -n "$name" ]] && [[ -z "$2" ]]; then  =>  if [[ -n "$name" ]] || [[ -z "$2" ]]; then
+   6  502ee102b3  delete_statement       echo "両方"  =>  :
+   6  0b7afdb01c  string_wrap            echo "両方"  =>  echo "XX両方XX"
+   8  17eeba1b86  test_n_to_z            [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -z "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"
+   8  04731ecc2d  test_n_to_z            [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -n "$name" ]] && [[ -z "$2" ]] && echo "extra=$2"
+   8  61362ad736  and_to_or              [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -n "$name" ]] || [[ -n "$2" ]] && echo "extra=$2"
+   8  9431d2350b  and_to_or              [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -n "$name" ]] && [[ -n "$2" ]] || echo "extra=$2"
+   8  71c9bcc30a  string_wrap            [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -n "$name" ]] && [[ -n "$2" ]] && echo "XXextra=XX$2"
+   9  81083ac329  test_n_to_z            [[ -z "$name" || -n "$2" ]] || return 1  =>  [[ -z "$name" || -z "$2" ]] || return 1
+   9  ad7f8806cb  test_z_to_n            [[ -z "$name" || -n "$2" ]] || return 1  =>  [[ -n "$name" || -n "$2" ]] || return 1
+   9  53ecce5c42  or_to_and              [[ -z "$name" || -n "$2" ]] || return 1  =>  [[ -z "$name" && -n "$2" ]] || return 1
+   9  a3f507fc0f  or_to_and              [[ -z "$name" || -n "$2" ]] || return 1  =>  [[ -z "$name" || -n "$2" ]] && return 1
+   9  1994e9da22  return1_to_return0     [[ -z "$name" || -n "$2" ]] || return 1  =>  [[ -z "$name" || -n "$2" ]] || return 0
+  10  1f9022dcc0  and_to_or              if [[ "$a" == "世界" ]] && [[ "$b" == "x" ]]; then echo hit; fi  =>  if [[ "$a" == "世界" ]] || [[ "$b" == "x" ]]; then echo hit; fi
+  10  6cc72f2796  eq_to_ne               if [[ "$a" == "世界" ]] && [[ "$b" == "x" ]]; then echo hit; fi  =>  if [[ "$a" != "世界" ]] && [[ "$b" == "x" ]]; then echo hit; fi
+  10  c3e64201b2  eq_to_ne               if [[ "$a" == "世界" ]] && [[ "$b" == "x" ]]; then echo hit; fi  =>  if [[ "$a" == "世界" ]] && [[ "$b" != "x" ]]; then echo hit; fi
+  10  f2b4171168  string_wrap            if [[ "$a" == "世界" ]] && [[ "$b" == "x" ]]; then echo hit; fi  =>  if [[ "$a" == "XX世界XX" ]] && [[ "$b" == "x" ]]; then echo hit; fi
+  10  5f3e1af6e6  string_wrap            if [[ "$a" == "世界" ]] && [[ "$b" == "x" ]]; then echo hit; fi  =>  if [[ "$a" == "世界" ]] && [[ "$b" == "XXxXX" ]]; then echo hit; fi
+  11  651c4c47e0  plus1_to_plus2         count=$(( ${3:-1} + 1 ))  =>  count=$(( ${3:-1} + 2 ))
+  12  c78eba83c0  plus1_to_plus2         total=$(( count + 1 + 1 ))  =>  total=$(( count + 2 + 1 ))
+  12  dc6ff74d3d  plus1_to_plus2         total=$(( count + 1 + 1 ))  =>  total=$(( count + 1 + 2 ))
+  13  8b1d84cb06  and_to_or              (( total > 3 )) && echo big  =>  (( total > 3 )) || echo big
+  13  7dea5e16b1  gt_to_lt               (( total > 3 )) && echo big  =>  (( total < 3 )) && echo big
+  14  0317abf37c  and_to_or              [[ $日本語 > 0 ]] && echo "位置は文字単位"  =>  [[ $日本語 > 0 ]] || echo "位置は文字単位"
+  14  d3032c9d5b  gt_to_lt               [[ $日本語 > 0 ]] && echo "位置は文字単位"  =>  [[ $日本語 < 0 ]] && echo "位置は文字単位"
+  14  c48680e958  string_wrap            [[ $日本語 > 0 ]] && echo "位置は文字単位"  =>  [[ $日本語 > 0 ]] && echo "XX位置は文字単位XX"
+  15  5d1fd3de10  minus1day_to_plus1day  when=$(date -d "$d -1 day" +%F)  =>  when=$(date -d "$d +1 day" +%F)
+  15  03e1961806  string_wrap            when=$(date -d "$d -1 day" +%F)  =>  when=$(date -d "$d-XX -1 dayXX" +%F)
+  17  d2a60ee91f  return1_to_return0     return 1  =>  return 0
+  17  0677466151  delete_statement       return 1  =>  :
+  20  478a242438  delete_statement       query+=(--arg x 1)  =>  :
+  21  42f699517a  delete_statement       ret=$?  =>  :
+  22  1cbb8e3d2a  delete_statement       argc_foo=bar  =>  :
+  23  d291bd44d3  and_to_or              [[ "$ret" == 0 ]] && query+=(y)  =>  [[ "$ret" == 0 ]] || query+=(y)
+  23  d80d31d89b  eq_to_ne               [[ "$ret" == 0 ]] && query+=(y)  =>  [[ "$ret" != 0 ]] && query+=(y)
+  23  7f34cec052  delete_statement       [[ "$ret" == 0 ]] && query+=(y)  =>  :
+  24  5cb4cdb78b  delete_statement       echo "dup"  =>  :
+  24  854287ea83  string_wrap            echo "dup"  =>  echo "XXdupXX"
+  25  342069fbfa  delete_statement       echo "dup"  =>  :
+  25  088d8e47e2  string_wrap            echo "dup"  =>  echo "XXdupXX"
+  26  cf2f38fc20  plus1_to_plus2         x=$(( 1 + 1 )); y=$(( 2 + 1 ))  =>  x=$(( 1 + 2 )); y=$(( 2 + 1 ))
+  26  9d591e2165  plus1_to_plus2         x=$(( 1 + 1 )); y=$(( 2 + 1 ))  =>  x=$(( 1 + 1 )); y=$(( 2 + 2 ))
+  28  9519a1f5e6  plus1_to_plus2         x=$(( 1 + 1 ))  =>  x=$(( 1 + 2 ))  [skip]
+  32  e0246c35c6  plus1_to_plus2         y=$(( 2 + 1 ))  =>  y=$(( 2 + 2 ))  [skip]
+  34  ce5a205a94  plus1_to_plus2         z=$(( 3 + 1 ))  =>  z=$(( 3 + 2 ))  [skip]
+  35  74a827324a  plus1_to_plus2         w=$(( 4 + 1 ))  =>  w=$(( 4 + 2 ))  [skip]
+  37  0c691c055a  plus1_to_plus2         q=$(( 5 + 1 ))  =>  q=$(( 5 + 2 ))
+  38  4fb26028d1  plus1_to_plus2         echo "# mutate: skip" ; r=$(( 6 + 1 ))  =>  echo "# mutate: skip" ; r=$(( 6 + 2 ))
+  38  842a00bc46  delete_statement       echo "# mutate: skip" ; r=$(( 6 + 1 ))  =>  :
+  38  8625d1f45a  string_wrap            echo "# mutate: skip" ; r=$(( 6 + 1 ))  =>  echo "XX# mutate: skipXX" ; r=$(( 6 + 1 ))
+  42  5079ad56f4  plus1_to_plus2         s=$(( 7 + 1 ))  =>  s=$(( 7 + 2 ))
+  44  d45806ec64  plus1_to_plus2         t=$(( 8 + 1 ))  =>  t=$(( 8 + 2 ))  [skip]
+  46  df30ce2bb8  plus1_to_plus2         u=$(( 9 + 1 ))  =>  u=$(( 9 + 2 ))
+  48  51dcd51bb8  jq_ge_to_gt            jq -r '.a >= 2 and .b < 3 | floor' f  =>  jq -r '.a > 2 and .b < 3 | floor' f
+  48  ba7d3e9274  jq_int_plus1           jq -r '.a >= 2 and .b < 3 | floor' f  =>  jq -r '.a >= 3 and .b < 3 | floor' f
+  48  69005d7d98  jq_int_minus1          jq -r '.a >= 2 and .b < 3 | floor' f  =>  jq -r '.a >= 1 and .b < 3 | floor' f
+  48  9634763e7f  jq_and_to_or           jq -r '.a >= 2 and .b < 3 | floor' f  =>  jq -r '.a >= 2 or .b < 3 | floor' f
+  48  1b7c5abaf3  jq_lt_to_le            jq -r '.a >= 2 and .b < 3 | floor' f  =>  jq -r '.a >= 2 and .b <= 3 | floor' f
+  48  de6032f8df  jq_int_plus1           jq -r '.a >= 2 and .b < 3 | floor' f  =>  jq -r '.a >= 2 and .b < 4 | floor' f
+  48  12c01f79a7  jq_int_minus1          jq -r '.a >= 2 and .b < 3 | floor' f  =>  jq -r '.a >= 2 and .b < 2 | floor' f
+  48  2206dae3ad  jq_floor_to_ceil       jq -r '.a >= 2 and .b < 3 | floor' f  =>  jq -r '.a >= 2 and .b < 3 | ceil' f
+  50  68547f3295  jq_eq_to_ne            map(select(.x == 1 or .y != 2))  =>  map(select(.x != 1 or .y != 2))
+  50  540d69ca4d  jq_int_plus1           map(select(.x == 1 or .y != 2))  =>  map(select(.x == 2 or .y != 2))
+  50  f3ddfda511  jq_int_minus1          map(select(.x == 1 or .y != 2))  =>  map(select(.x == 0 or .y != 2))
+  50  8b23cbc036  jq_or_to_and           map(select(.x == 1 or .y != 2))  =>  map(select(.x == 1 and .y != 2))
+  50  bbe5a85cc2  jq_ne_to_eq            map(select(.x == 1 or .y != 2))  =>  map(select(.x == 1 or .y == 2))
+  50  a6e4b3be19  jq_int_plus1           map(select(.x == 1 or .y != 2))  =>  map(select(.x == 1 or .y != 3))
+  50  27c5e39484  jq_int_minus1          map(select(.x == 1 or .y != 2))  =>  map(select(.x == 1 or .y != 1))
+  51  0ac76239fe  jq_mul_to_div          | map(. * 2 / 4)  =>  | map(. / 2 / 4)
+  51  b8b5413b8f  jq_int_plus1           | map(. * 2 / 4)  =>  | map(. * 3 / 4)
+  51  a157353046  jq_int_minus1          | map(. * 2 / 4)  =>  | map(. * 1 / 4)
+  51  237c950ee4  jq_div_to_mul          | map(. * 2 / 4)  =>  | map(. * 2 * 4)
+  51  fdb4f6c2de  jq_int_plus1           | map(. * 2 / 4)  =>  | map(. * 2 / 5)
+  51  3ca4f24cf2  jq_int_minus1          | map(. * 2 / 4)  =>  | map(. * 2 / 3)
+  52  96fac72221  jq_int_plus1           | .[0:3]  =>  | .[1:3]
+  52  3ef6e64da9  jq_int_plus1           | .[0:3]  =>  | .[0:4]
+  52  8fea99336f  jq_int_minus1          | .[0:3]  =>  | .[0:2]
+  53  b211c29840  jq_string_wrap         | "x + y = \(.a + 1)"  =>  | "XXx + y = XX\(.a + 1)"
+  53  8159c76bc3  jq_add_to_sub          | "x + y = \(.a + 1)"  =>  | "x + y = \(.a - 1)"
+  53  9ddaf01e3b  jq_int_plus1           | "x + y = \(.a + 1)"  =>  | "x + y = \(.a + 2)"
+  53  804de4fd0e  jq_int_minus1          | "x + y = \(.a + 1)"  =>  | "x + y = \(.a + 0)"
+  54  fde4ff8726  jq_string_wrap         | "text > with # ops >= inside"  =>  | "XXtext > with # ops >= insideXX"
+  57  990489d50b  string_wrap            msg="line1  =>  msg="XXline1XX
+  58  50f75821ab  string_wrap            line2 $x tail"  =>  XXline2 XX$x tail"
+  58  70eca77d9b  string_wrap            line2 $x tail"  =>  line2 $x-XX tailXX"
+  59  d7aff5a3e9  delete_statement       echo "第一 $x 第二" >&2  =>  :
+  59  6e65908b71  message_replace        echo "第一 $x 第二" >&2  =>  echo "XX$x 第二" >&2
+  59  e16ce43720  message_replace        echo "第一 $x 第二" >&2  =>  echo "第一 $x-XX" >&2
+  60  cd08bff88f  message_replace        printf 'fmt %s\n' "$x" >&2  =>  printf 'XX' "$x" >&2
+  61  91a7c45b28  delete_statement       echo "$a" "x$b" 'raw' "msg" >&2  =>  :
+  61  d07ad10777  message_replace        echo "$a" "x$b" 'raw' "msg" >&2  =>  echo "$a" "XX$b" 'raw' "msg" >&2
+  61  fb0c2ac65d  message_replace        echo "$a" "x$b" 'raw' "msg" >&2  =>  echo "$a" "x$b" 'XX' "msg" >&2
+  61  b74482edb3  message_replace        echo "$a" "x$b" 'raw' "msg" >&2  =>  echo "$a" "x$b" 'raw' "XX" >&2
+95 mutants (うち skip 5)

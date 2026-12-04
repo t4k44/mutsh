@@ -10,28 +10,11 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 use clap_complete::Shell;
 
 use crate::lang::LangChoice;
+use crate::mutants::{GenOptions, JqMode, Strings};
 
 /// root からの相対パス。Python 版 0.3.1 と同じ置き場所。
 pub const RESULTS: &str = "tests/mutate-results.json";
 pub const LEDGER: &str = "tests/.mutate-ignore.json";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum Strings {
-    /// 文字列は変異しない(既定)
-    None,
-    /// URL・キー・書式など、外部コマンドに渡す文字列
-    Data,
-    /// data に加えて、echo / printf のメッセージ
-    All,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum JqMode {
-    /// jq のプログラムは変異しない(既定)
-    Skip,
-    /// jq 用の演算子を、プログラムの中だけに当てる
-    Ops,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum RunnerChoice {
@@ -83,6 +66,17 @@ pub struct GenArgs {
     /// 言語。auto は拡張子で決める(.fish は fish)
     #[arg(long, value_enum, default_value_t = LangChoice::Auto)]
     pub lang: LangChoice,
+}
+
+impl GenArgs {
+    pub fn options(&self) -> GenOptions {
+        GenOptions {
+            first_only: self.first_only,
+            pragma: !self.no_pragma,
+            strings: self.strings,
+            jq: self.jq,
+        }
+    }
 }
 
 #[derive(Debug, Args)]

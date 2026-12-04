@@ -4,5 +4,7 @@
 
 pub mod cli;
 pub mod lang;
+pub mod mutants;
+pub mod project;
 pub mod rules;
 pub mod syntax;

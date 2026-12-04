@@ -1,0 +1,492 @@
+{
+  "default": {
+    "lang": "fish",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 61,
+        "id": "0a1862ab9a",
+        "jq": null,
+        "line": 1,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -g tiny_fish (path resolve (status dirname)/../tiny.fish)",
+        "repl": "true",
+        "skip": null,
+        "start": 0
+      },
+      {
+        "col": 1,
+        "end": 141,
+        "id": "478bb31211",
+        "jq": null,
+        "line": 5,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob)",
+        "repl": "true",
+        "skip": null,
+        "start": 116
+      },
+      {
+        "col": 1,
+        "end": 283,
+        "id": "7b36e7be73",
+        "jq": null,
+        "line": 10,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l err (tiny 2>&1 >/dev/null)",
+        "repl": "true",
+        "skip": null,
+        "start": 246
+      },
+      {
+        "col": 1,
+        "end": 307,
+        "id": "b61dc860d5",
+        "jq": null,
+        "line": 11,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l code $status",
+        "repl": "true",
+        "skip": null,
+        "start": 284
+      },
+      {
+        "col": 1,
+        "end": 466,
+        "id": "12213c23ec",
+        "jq": null,
+        "line": 17,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob X)",
+        "repl": "true",
+        "skip": null,
+        "start": 439
+      }
+    ]
+  },
+  "first_only": {
+    "lang": "fish",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 61,
+        "id": "0a1862ab9a",
+        "jq": null,
+        "line": 1,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -g tiny_fish (path resolve (status dirname)/../tiny.fish)",
+        "repl": "true",
+        "skip": null,
+        "start": 0
+      },
+      {
+        "col": 1,
+        "end": 141,
+        "id": "478bb31211",
+        "jq": null,
+        "line": 5,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob)",
+        "repl": "true",
+        "skip": null,
+        "start": 116
+      },
+      {
+        "col": 1,
+        "end": 283,
+        "id": "7b36e7be73",
+        "jq": null,
+        "line": 10,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l err (tiny 2>&1 >/dev/null)",
+        "repl": "true",
+        "skip": null,
+        "start": 246
+      },
+      {
+        "col": 1,
+        "end": 307,
+        "id": "b61dc860d5",
+        "jq": null,
+        "line": 11,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l code $status",
+        "repl": "true",
+        "skip": null,
+        "start": 284
+      },
+      {
+        "col": 1,
+        "end": 466,
+        "id": "12213c23ec",
+        "jq": null,
+        "line": 17,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob X)",
+        "repl": "true",
+        "skip": null,
+        "start": 439
+      }
+    ]
+  },
+  "jq_ops": {
+    "lang": "fish",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 61,
+        "id": "0a1862ab9a",
+        "jq": null,
+        "line": 1,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -g tiny_fish (path resolve (status dirname)/../tiny.fish)",
+        "repl": "true",
+        "skip": null,
+        "start": 0
+      },
+      {
+        "col": 1,
+        "end": 141,
+        "id": "478bb31211",
+        "jq": null,
+        "line": 5,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob)",
+        "repl": "true",
+        "skip": null,
+        "start": 116
+      },
+      {
+        "col": 1,
+        "end": 283,
+        "id": "7b36e7be73",
+        "jq": null,
+        "line": 10,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l err (tiny 2>&1 >/dev/null)",
+        "repl": "true",
+        "skip": null,
+        "start": 246
+      },
+      {
+        "col": 1,
+        "end": 307,
+        "id": "b61dc860d5",
+        "jq": null,
+        "line": 11,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l code $status",
+        "repl": "true",
+        "skip": null,
+        "start": 284
+      },
+      {
+        "col": 1,
+        "end": 466,
+        "id": "12213c23ec",
+        "jq": null,
+        "line": 17,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob X)",
+        "repl": "true",
+        "skip": null,
+        "start": 439
+      }
+    ]
+  },
+  "no_pragma": {
+    "lang": "fish",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 61,
+        "id": "0a1862ab9a",
+        "jq": null,
+        "line": 1,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -g tiny_fish (path resolve (status dirname)/../tiny.fish)",
+        "repl": "true",
+        "skip": null,
+        "start": 0
+      },
+      {
+        "col": 1,
+        "end": 141,
+        "id": "478bb31211",
+        "jq": null,
+        "line": 5,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob)",
+        "repl": "true",
+        "skip": null,
+        "start": 116
+      },
+      {
+        "col": 1,
+        "end": 283,
+        "id": "7b36e7be73",
+        "jq": null,
+        "line": 10,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l err (tiny 2>&1 >/dev/null)",
+        "repl": "true",
+        "skip": null,
+        "start": 246
+      },
+      {
+        "col": 1,
+        "end": 307,
+        "id": "b61dc860d5",
+        "jq": null,
+        "line": 11,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l code $status",
+        "repl": "true",
+        "skip": null,
+        "start": 284
+      },
+      {
+        "col": 1,
+        "end": 466,
+        "id": "12213c23ec",
+        "jq": null,
+        "line": 17,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob X)",
+        "repl": "true",
+        "skip": null,
+        "start": 439
+      }
+    ]
+  },
+  "strings_all": {
+    "lang": "fish",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 61,
+        "id": "0a1862ab9a",
+        "jq": null,
+        "line": 1,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -g tiny_fish (path resolve (status dirname)/../tiny.fish)",
+        "repl": "true",
+        "skip": null,
+        "start": 0
+      },
+      {
+        "col": 1,
+        "end": 141,
+        "id": "478bb31211",
+        "jq": null,
+        "line": 5,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob)",
+        "repl": "true",
+        "skip": null,
+        "start": 116
+      },
+      {
+        "col": 1,
+        "end": 283,
+        "id": "7b36e7be73",
+        "jq": null,
+        "line": 10,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l err (tiny 2>&1 >/dev/null)",
+        "repl": "true",
+        "skip": null,
+        "start": 246
+      },
+      {
+        "col": 1,
+        "end": 307,
+        "id": "b61dc860d5",
+        "jq": null,
+        "line": 11,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l code $status",
+        "repl": "true",
+        "skip": null,
+        "start": 284
+      },
+      {
+        "col": 1,
+        "end": 466,
+        "id": "12213c23ec",
+        "jq": null,
+        "line": 17,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob X)",
+        "repl": "true",
+        "skip": null,
+        "start": 439
+      }
+    ]
+  },
+  "strings_all+jq_ops": {
+    "lang": "fish",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 61,
+        "id": "0a1862ab9a",
+        "jq": null,
+        "line": 1,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -g tiny_fish (path resolve (status dirname)/../tiny.fish)",
+        "repl": "true",
+        "skip": null,
+        "start": 0
+      },
+      {
+        "col": 1,
+        "end": 141,
+        "id": "478bb31211",
+        "jq": null,
+        "line": 5,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob)",
+        "repl": "true",
+        "skip": null,
+        "start": 116
+      },
+      {
+        "col": 1,
+        "end": 283,
+        "id": "7b36e7be73",
+        "jq": null,
+        "line": 10,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l err (tiny 2>&1 >/dev/null)",
+        "repl": "true",
+        "skip": null,
+        "start": 246
+      },
+      {
+        "col": 1,
+        "end": 307,
+        "id": "b61dc860d5",
+        "jq": null,
+        "line": 11,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l code $status",
+        "repl": "true",
+        "skip": null,
+        "start": 284
+      },
+      {
+        "col": 1,
+        "end": 466,
+        "id": "12213c23ec",
+        "jq": null,
+        "line": 17,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob X)",
+        "repl": "true",
+        "skip": null,
+        "start": 439
+      }
+    ]
+  },
+  "strings_data": {
+    "lang": "fish",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 61,
+        "id": "0a1862ab9a",
+        "jq": null,
+        "line": 1,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -g tiny_fish (path resolve (status dirname)/../tiny.fish)",
+        "repl": "true",
+        "skip": null,
+        "start": 0
+      },
+      {
+        "col": 1,
+        "end": 141,
+        "id": "478bb31211",
+        "jq": null,
+        "line": 5,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob)",
+        "repl": "true",
+        "skip": null,
+        "start": 116
+      },
+      {
+        "col": 1,
+        "end": 283,
+        "id": "7b36e7be73",
+        "jq": null,
+        "line": 10,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l err (tiny 2>&1 >/dev/null)",
+        "repl": "true",
+        "skip": null,
+        "start": 246
+      },
+      {
+        "col": 1,
+        "end": 307,
+        "id": "b61dc860d5",
+        "jq": null,
+        "line": 11,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l code $status",
+        "repl": "true",
+        "skip": null,
+        "start": 284
+      },
+      {
+        "col": 1,
+        "end": 466,
+        "id": "12213c23ec",
+        "jq": null,
+        "line": 17,
+        "mutated": "true",
+        "op": "delete_statement",
+        "original": "set -l out (tiny Bob X)",
+        "repl": "true",
+        "skip": null,
+        "start": 439
+      }
+    ]
+  }
+}

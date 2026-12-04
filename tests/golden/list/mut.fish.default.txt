@@ -1,0 +1,45 @@
+   4  ae8fe34a94  delete_statement       set -l name $argv[1]  =>  true
+   5  601e395fc3  test_n_to_z            if test -n "$name"; and test -z "$argv[2]"  =>  if test -z "$name"; and test -z "$argv[2]"
+   5  7cb6d34253  test_z_to_n            if test -n "$name"; and test -z "$argv[2]"  =>  if test -n "$name"; and test -n "$argv[2]"
+   5  290c885a55  and_cmd_to_or          if test -n "$name"; and test -z "$argv[2]"  =>  if test -n "$name"; or test -z "$argv[2]"
+   6  26a65f6a0f  delete_statement       echo "両方"  =>  true
+   8  75c9ad4ea4  test_n_to_z            if test -z "$name"; or test -n "$argv[2]"  =>  if test -z "$name"; or test -z "$argv[2]"
+   8  b72bc90f28  test_z_to_n            if test -z "$name"; or test -n "$argv[2]"  =>  if test -n "$name"; or test -n "$argv[2]"
+   8  79ff25d39a  or_cmd_to_and          if test -z "$name"; or test -n "$argv[2]"  =>  if test -z "$name"; and test -n "$argv[2]"
+   9  f849fc7fde  return1_to_return0     return 1  =>  return 0
+   9  f84088d8d4  delete_statement       return 1  =>  true
+  11  f10145f8fd  test_f_to_d            test -f $name; and test -d $name  =>  test -d $name; and test -d $name
+  11  37df0823b3  test_d_to_f            test -f $name; and test -d $name  =>  test -f $name; and test -f $name
+  11  b5abd4831a  and_cmd_to_or          test -f $name; and test -d $name  =>  test -f $name; or test -d $name
+  12  54a03577d3  not_removed_if         if not test -e $name  =>  if test -e $name
+  13  b1801463c5  return0_to_return1     return 0  =>  return 1
+  13  cd07455b2f  delete_statement       return 0  =>  true
+  15  bbe02eaa56  and_cmd_to_or          if test $n -eq 1; and test $n -ne 2  =>  if test $n -eq 1; or test $n -ne 2
+  15  fd8a7aaf82  eq_to_ne               if test $n -eq 1; and test $n -ne 2  =>  if test $n -ne 1; and test $n -ne 2
+  15  4ac73d9888  ne_to_eq               if test $n -eq 1; and test $n -ne 2  =>  if test $n -eq 1; and test $n -eq 2
+  16  dd0055161d  delete_statement       echo gt  =>  true
+  18  987c6815f2  or_cmd_to_and          if test $n -gt 1; or test $n -lt 9  =>  if test $n -gt 1; and test $n -lt 9
+  18  00ea54a1bb  gt_to_lt               if test $n -gt 1; or test $n -lt 9  =>  if test $n -lt 1; or test $n -lt 9
+  18  687369a3c2  lt_to_gt               if test $n -gt 1; or test $n -lt 9  =>  if test $n -gt 1; or test $n -gt 9
+  19  bc3b2c776f  plus1_to_plus2         set -l x (math $n + 1)  =>  set -l x (math $n + 2)
+  19  ae1f58a3cf  delete_statement       set -l x (math $n + 1)  =>  true
+  21  b925ce7d64  and_cmd_to_or          if test "$a" = "世界"; and test "$b" != x   # trailing comment  =>  if test "$a" = "世界"; or test "$b" != x   # trailing comment
+  21  905ba61b27  str_eq_to_ne           if test "$a" = "世界"; and test "$b" != x   # trailing comment  =>  if test "$a" != "世界"; and test "$b" != x   # trailing comment
+  22  49d26706fa  delete_statement       echo hit  =>  true
+  24  5565d82538  plus1_to_plus2         set -g count (math $count + 1)  =>  set -g count (math $count + 2)
+  24  e61f8698f9  delete_statement       set -g count (math $count + 1)  =>  true
+  25  7902fe7634  delete_statement       set -e old  =>  true
+  26  46fadf98f8  delete_statement       functions -e tmp  =>  true
+  27  d48ede8172  delete_statement       echo "dup"  =>  true
+  28  5cdd62b995  delete_statement       echo "dup"  =>  true
+  29  dd2a85a52e  test_n_to_z            test -n "$a" && test -z "$b" || echo x  =>  test -z "$a" && test -z "$b" || echo x
+  29  64e25eaced  test_z_to_n            test -n "$a" && test -z "$b" || echo x  =>  test -n "$a" && test -n "$b" || echo x
+  29  a3edf25238  and_to_or              test -n "$a" && test -z "$b" || echo x  =>  test -n "$a" || test -z "$b" || echo x
+  29  0751de77a1  or_to_and              test -n "$a" && test -z "$b" || echo x  =>  test -n "$a" && test -z "$b" && echo x
+  31  b2c822d3a4  return1_to_return0     return 1  =>  return 0  [skip]
+  31  db171e4fb0  delete_statement       return 1  =>  true  [skip]
+  32  970a80d254  plus1_to_plus2         set -l y (math $n + 1)  =>  set -l y (math $n + 2)  [skip]
+  32  7dca7f96eb  delete_statement       set -l y (math $n + 1)  =>  true  [skip]
+  34  9289825f06  return0_to_return1     return 0  =>  return 1  [skip]
+  34  625c87058b  delete_statement       return 0  =>  true  [skip]
+44 mutants (うち skip 6)

@@ -1,0 +1,398 @@
+{
+  "default": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 236,
+        "id": "2d60e74491",
+        "jq": null,
+        "line": 6,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"state=$state\"",
+        "repl": ":",
+        "skip": null,
+        "start": 217
+      },
+      {
+        "col": 1,
+        "end": 255,
+        "id": "43f62b58b2",
+        "jq": null,
+        "line": 7,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"checked\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 237
+      }
+    ]
+  },
+  "first_only": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 236,
+        "id": "2d60e74491",
+        "jq": null,
+        "line": 6,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"state=$state\"",
+        "repl": ":",
+        "skip": null,
+        "start": 217
+      },
+      {
+        "col": 1,
+        "end": 255,
+        "id": "43f62b58b2",
+        "jq": null,
+        "line": 7,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"checked\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 237
+      }
+    ]
+  },
+  "jq_ops": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 61,
+        "end": 165,
+        "id": "c8788a1e41",
+        "jq": {
+          "end": 202,
+          "start": 142,
+          "variables": [
+            "limit"
+          ]
+        },
+        "line": 5,
+        "mutated": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n >= $limit then \"full\" else \"partial\" end' <<<\"$items\")",
+        "op": "jq_gt_to_ge",
+        "original": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n > $limit then \"full\" else \"partial\" end' <<<\"$items\")",
+        "repl": " >= ",
+        "skip": null,
+        "start": 162
+      },
+      {
+        "col": 77,
+        "end": 182,
+        "id": "81f8b4be6f",
+        "jq": {
+          "end": 202,
+          "start": 142,
+          "variables": [
+            "limit"
+          ]
+        },
+        "line": 5,
+        "mutated": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n > $limit then \"XXfullXX\" else \"partial\" end' <<<\"$items\")",
+        "op": "jq_string_wrap",
+        "original": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n > $limit then \"full\" else \"partial\" end' <<<\"$items\")",
+        "repl": "XXfullXX",
+        "skip": null,
+        "start": 178
+      },
+      {
+        "col": 89,
+        "end": 197,
+        "id": "fcddbf50fe",
+        "jq": {
+          "end": 202,
+          "start": 142,
+          "variables": [
+            "limit"
+          ]
+        },
+        "line": 5,
+        "mutated": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n > $limit then \"full\" else \"XXpartialXX\" end' <<<\"$items\")",
+        "op": "jq_string_wrap",
+        "original": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n > $limit then \"full\" else \"partial\" end' <<<\"$items\")",
+        "repl": "XXpartialXX",
+        "skip": null,
+        "start": 190
+      },
+      {
+        "col": 1,
+        "end": 236,
+        "id": "2d60e74491",
+        "jq": null,
+        "line": 6,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"state=$state\"",
+        "repl": ":",
+        "skip": null,
+        "start": 217
+      },
+      {
+        "col": 1,
+        "end": 255,
+        "id": "43f62b58b2",
+        "jq": null,
+        "line": 7,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"checked\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 237
+      }
+    ]
+  },
+  "no_pragma": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 236,
+        "id": "2d60e74491",
+        "jq": null,
+        "line": 6,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"state=$state\"",
+        "repl": ":",
+        "skip": null,
+        "start": 217
+      },
+      {
+        "col": 1,
+        "end": 255,
+        "id": "43f62b58b2",
+        "jq": null,
+        "line": 7,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"checked\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 237
+      }
+    ]
+  },
+  "strings_all": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 236,
+        "id": "2d60e74491",
+        "jq": null,
+        "line": 6,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"state=$state\"",
+        "repl": ":",
+        "skip": null,
+        "start": 217
+      },
+      {
+        "col": 7,
+        "end": 229,
+        "id": "58e9f99951",
+        "jq": null,
+        "line": 6,
+        "mutated": "echo \"XXstate=XX$state\"",
+        "op": "string_wrap",
+        "original": "echo \"state=$state\"",
+        "repl": "XXstate=XX",
+        "skip": null,
+        "start": 223
+      },
+      {
+        "col": 1,
+        "end": 255,
+        "id": "43f62b58b2",
+        "jq": null,
+        "line": 7,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"checked\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 237
+      },
+      {
+        "col": 7,
+        "end": 250,
+        "id": "1b31c0c833",
+        "jq": null,
+        "line": 7,
+        "mutated": "echo \"XX\" >&2",
+        "op": "message_replace",
+        "original": "echo \"checked\" >&2",
+        "repl": "XX",
+        "skip": null,
+        "start": 243
+      }
+    ]
+  },
+  "strings_all+jq_ops": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 61,
+        "end": 165,
+        "id": "c8788a1e41",
+        "jq": {
+          "end": 202,
+          "start": 142,
+          "variables": [
+            "limit"
+          ]
+        },
+        "line": 5,
+        "mutated": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n >= $limit then \"full\" else \"partial\" end' <<<\"$items\")",
+        "op": "jq_gt_to_ge",
+        "original": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n > $limit then \"full\" else \"partial\" end' <<<\"$items\")",
+        "repl": " >= ",
+        "skip": null,
+        "start": 162
+      },
+      {
+        "col": 77,
+        "end": 182,
+        "id": "81f8b4be6f",
+        "jq": {
+          "end": 202,
+          "start": 142,
+          "variables": [
+            "limit"
+          ]
+        },
+        "line": 5,
+        "mutated": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n > $limit then \"XXfullXX\" else \"partial\" end' <<<\"$items\")",
+        "op": "jq_string_wrap",
+        "original": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n > $limit then \"full\" else \"partial\" end' <<<\"$items\")",
+        "repl": "XXfullXX",
+        "skip": null,
+        "start": 178
+      },
+      {
+        "col": 89,
+        "end": 197,
+        "id": "fcddbf50fe",
+        "jq": {
+          "end": 202,
+          "start": 142,
+          "variables": [
+            "limit"
+          ]
+        },
+        "line": 5,
+        "mutated": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n > $limit then \"full\" else \"XXpartialXX\" end' <<<\"$items\")",
+        "op": "jq_string_wrap",
+        "original": "state=$(jq -r --argjson limit \"$limit\" 'length as $n | if $n > $limit then \"full\" else \"partial\" end' <<<\"$items\")",
+        "repl": "XXpartialXX",
+        "skip": null,
+        "start": 190
+      },
+      {
+        "col": 1,
+        "end": 236,
+        "id": "2d60e74491",
+        "jq": null,
+        "line": 6,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"state=$state\"",
+        "repl": ":",
+        "skip": null,
+        "start": 217
+      },
+      {
+        "col": 7,
+        "end": 229,
+        "id": "58e9f99951",
+        "jq": null,
+        "line": 6,
+        "mutated": "echo \"XXstate=XX$state\"",
+        "op": "string_wrap",
+        "original": "echo \"state=$state\"",
+        "repl": "XXstate=XX",
+        "skip": null,
+        "start": 223
+      },
+      {
+        "col": 1,
+        "end": 255,
+        "id": "43f62b58b2",
+        "jq": null,
+        "line": 7,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"checked\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 237
+      },
+      {
+        "col": 7,
+        "end": 250,
+        "id": "1b31c0c833",
+        "jq": null,
+        "line": 7,
+        "mutated": "echo \"XX\" >&2",
+        "op": "message_replace",
+        "original": "echo \"checked\" >&2",
+        "repl": "XX",
+        "skip": null,
+        "start": 243
+      }
+    ]
+  },
+  "strings_data": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 1,
+        "end": 236,
+        "id": "2d60e74491",
+        "jq": null,
+        "line": 6,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"state=$state\"",
+        "repl": ":",
+        "skip": null,
+        "start": 217
+      },
+      {
+        "col": 7,
+        "end": 229,
+        "id": "58e9f99951",
+        "jq": null,
+        "line": 6,
+        "mutated": "echo \"XXstate=XX$state\"",
+        "op": "string_wrap",
+        "original": "echo \"state=$state\"",
+        "repl": "XXstate=XX",
+        "skip": null,
+        "start": 223
+      },
+      {
+        "col": 1,
+        "end": 255,
+        "id": "43f62b58b2",
+        "jq": null,
+        "line": 7,
+        "mutated": ":",
+        "op": "delete_statement",
+        "original": "echo \"checked\" >&2",
+        "repl": ":",
+        "skip": null,
+        "start": 237
+      }
+    ]
+  }
+}

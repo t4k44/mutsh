@@ -241,6 +241,73 @@ pub fn analyze_fish(text: &str) -> Result<Analysis> {
     })
 }
 
+/// jq プログラムの文字列リテラルとコメントを見つける。
+///
+/// `mask[i]` が true のバイトは「コードではない」(文字列のリテラル部分・コメント)ので、演算子の変異を当てない。
+/// 文字列の補間 `\\( ... )` の中はコードとして扱う。もう1つの戻り値は、文字列リテラルの断片 (開始, 終了)。
+/// 区切りはすべて ASCII なので、バイト単位で読んで UTF-8 の途中に当たることはない。
+pub fn jq_scan(prog: &str) -> (Vec<bool>, Vec<(usize, usize)>) {
+    let b = prog.as_bytes();
+    let n = b.len();
+    let mut mask = vec![false; n];
+    let mut frags = Vec::new();
+    let mut in_str = vec![false]; // 括弧の外側から順に、文字列リテラルの中か。補間 \( の中は false(コード)
+    let mut parens: Vec<usize> = Vec::new(); // 補間ごとの、開き括弧の深さ
+    let mut frag_start = 0;
+    let mut i = 0;
+    while i < n {
+        let c = b[i];
+        if in_str.last().copied().unwrap_or(false) {
+            mask[i] = true;
+            if c == b'\\' {
+                if i + 1 < n {
+                    mask[i + 1] = true;
+                    if b[i + 1] == b'(' {
+                        frags.push((frag_start, i));
+                        in_str.push(false);
+                        parens.push(1);
+                    }
+                }
+                i += 2;
+                continue;
+            }
+            if c == b'"' {
+                frags.push((frag_start, i));
+                in_str.pop();
+            }
+            i += 1;
+            continue;
+        }
+        match c {
+            b'"' => {
+                in_str.push(true);
+                mask[i] = true;
+                frag_start = i + 1;
+            }
+            b'#' => {
+                while i < n && b[i] != b'\n' {
+                    mask[i] = true;
+                    i += 1;
+                }
+                continue;
+            }
+            b'(' if !parens.is_empty() => *parens.last_mut().unwrap() += 1,
+            b')' if !parens.is_empty() => {
+                let depth = parens.last_mut().unwrap();
+                *depth -= 1;
+                if *depth == 0 {
+                    parens.pop();
+                    in_str.pop();
+                    frag_start = i + 1;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    (mask, frags)
+}
+
 /// バイト位置 → 文字位置。終端の位置も含む(要素数は バイト数 + 1)。文字の途中のバイトは、その文字の位置。
 pub fn byte_to_char(text: &str) -> Vec<usize> {
     let mut out = Vec::with_capacity(text.len() + 1);
@@ -415,5 +482,54 @@ mod tests {
             v["fragments"][0],
             json!({"start": 6, "end": 8, "kind": "data", "after_var": false})
         );
+    }
+
+    /// M = コードではない(文字列のリテラル・コメント)、. = コード
+    fn mask_of(prog: &str) -> String {
+        jq_scan(prog).0.iter().map(|&m| if m { 'M' } else { '.' }).collect()
+    }
+
+    #[test]
+    fn jq_scan_mask() {
+        let cases: &[(&str, String)] = &[
+            (r#""ab" + 1"#, "MMMM....".into()),     // 先頭が文字列
+            (r#""a\"b" + 1"#, "MMMMMM....".into()), // エスケープした引用符では閉じない
+            (r#""\(1)""#, "MMM..M".into()),         // 補間の中はコード
+            (r#""x\(1)y""#, "MMMM..MM".into()),
+            (r#""x\(1 + (2))y""#, format!("MMMM{}MM", ".".repeat(8))), // 補間の中の括弧は深さを数える
+            (r#""a\("b\(1)c")d""#, "MMMMMMMM..MM.MM".into()),          // 補間の中の文字列の中の補間
+            ("1 # c\n2", "..MMM..".into()),                            // コメントは行末まで(改行は含まない)
+            ("1 # c\n\"x\"", "..MMM.MMM".into()),                      // コメントのあとも読み続ける
+            ("\"ab\\", "MMMM".into()),                                 // 末尾がバックスラッシュ(範囲外を読まない)
+            ("\"\\(", "MMM".into()),                                   // 末尾が補間の開始
+        ];
+        for (prog, want) in cases {
+            assert_eq!(&mask_of(prog), want, "{prog}");
+        }
+    }
+
+    #[test]
+    fn jq_scan_fragments_are_the_literal_parts_of_strings() {
+        let frag_texts =
+            |prog: &str| -> Vec<String> { jq_scan(prog).1.iter().map(|&(s, e)| prog[s..e].to_string()).collect() };
+        assert_eq!(
+            frag_texts(r#".a | "x\(.b + 1)y" | . // "z" # 7 and 8"#),
+            ["x", "y", "z"]
+        );
+        assert_eq!(frag_texts(r#""a\("b\(1)c")d""#), ["a", "b", "c", "d"]);
+        assert_eq!(frag_texts(r#""""#), [""]); // 空の文字列は空の断片(呼び出し側で捨てる)
+    }
+
+    #[test]
+    fn jq_scan_works_on_utf8_text_by_bytes() {
+        let prog = r#""日本\(.a)語" + 1"#; // 多バイト文字の中で区切りを読み違えない
+        let (mask, frags) = jq_scan(prog);
+        assert_eq!(mask.len(), prog.len());
+        let texts: Vec<&str> = frags.iter().map(|&(s, e)| &prog[s..e]).collect();
+        assert_eq!(texts, ["日本", "語"]);
+        assert!(!mask[prog.find('+').unwrap()]);
+        // バックスラッシュの直後が多バイト文字でも、文字列の中なら全部コード扱いにならない
+        let (mask, _) = jq_scan(r#""\あ" + 1"#);
+        assert!(mask[..mask.len() - 4].iter().all(|&m| m) && mask[mask.len() - 3..].iter().all(|&m| !m));
     }
 }

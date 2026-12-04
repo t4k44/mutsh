@@ -1,0 +1,38 @@
+{
+  "default": {
+    "error": "4 行目: skip-end に対応する skip-start がありません"
+  },
+  "first_only": {
+    "error": "4 行目: skip-end に対応する skip-start がありません"
+  },
+  "jq_ops": {
+    "error": "4 行目: skip-end に対応する skip-start がありません"
+  },
+  "no_pragma": {
+    "lang": "bash",
+    "mutants": [
+      {
+        "col": 8,
+        "end": 45,
+        "id": "1b98218767",
+        "jq": null,
+        "line": 3,
+        "mutated": "a=$(( 1 + 2 ))",
+        "op": "plus1_to_plus2",
+        "original": "a=$(( 1 + 1 ))",
+        "repl": " + 2",
+        "skip": null,
+        "start": 41
+      }
+    ]
+  },
+  "strings_all": {
+    "error": "4 行目: skip-end に対応する skip-start がありません"
+  },
+  "strings_all+jq_ops": {
+    "error": "4 行目: skip-end に対応する skip-start がありません"
+  },
+  "strings_data": {
+    "error": "4 行目: skip-end に対応する skip-start がありません"
+  }
+}

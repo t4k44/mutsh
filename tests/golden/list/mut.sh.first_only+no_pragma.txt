@@ -1,0 +1,43 @@
+   5  6bf9822554  test_n_to_z            if [[ -n "$name" ]] && [[ -z "$2" ]]; then  =>  if [[ -z "$name" ]] && [[ -z "$2" ]]; then
+   5  1d000eb3b6  test_z_to_n            if [[ -n "$name" ]] && [[ -z "$2" ]]; then  =>  if [[ -n "$name" ]] && [[ -n "$2" ]]; then
+   5  6733f5de2a  and_to_or              if [[ -n "$name" ]] && [[ -z "$2" ]]; then  =>  if [[ -n "$name" ]] || [[ -z "$2" ]]; then
+   6  502ee102b3  delete_statement       echo "両方"  =>  :
+   8  17eeba1b86  test_n_to_z            [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -z "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"
+   8  61362ad736  and_to_or              [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -n "$name" ]] || [[ -n "$2" ]] && echo "extra=$2"
+   9  81083ac329  test_n_to_z            [[ -z "$name" || -n "$2" ]] || return 1  =>  [[ -z "$name" || -z "$2" ]] || return 1
+   9  ad7f8806cb  test_z_to_n            [[ -z "$name" || -n "$2" ]] || return 1  =>  [[ -n "$name" || -n "$2" ]] || return 1
+   9  53ecce5c42  or_to_and              [[ -z "$name" || -n "$2" ]] || return 1  =>  [[ -z "$name" && -n "$2" ]] || return 1
+   9  1994e9da22  return1_to_return0     [[ -z "$name" || -n "$2" ]] || return 1  =>  [[ -z "$name" || -n "$2" ]] || return 0
+  10  1f9022dcc0  and_to_or              if [[ "$a" == "世界" ]] && [[ "$b" == "x" ]]; then echo hit; fi  =>  if [[ "$a" == "世界" ]] || [[ "$b" == "x" ]]; then echo hit; fi
+  10  6cc72f2796  eq_to_ne               if [[ "$a" == "世界" ]] && [[ "$b" == "x" ]]; then echo hit; fi  =>  if [[ "$a" != "世界" ]] && [[ "$b" == "x" ]]; then echo hit; fi
+  11  651c4c47e0  plus1_to_plus2         count=$(( ${3:-1} + 1 ))  =>  count=$(( ${3:-1} + 2 ))
+  12  c78eba83c0  plus1_to_plus2         total=$(( count + 1 + 1 ))  =>  total=$(( count + 2 + 1 ))
+  13  8b1d84cb06  and_to_or              (( total > 3 )) && echo big  =>  (( total > 3 )) || echo big
+  13  7dea5e16b1  gt_to_lt               (( total > 3 )) && echo big  =>  (( total < 3 )) && echo big
+  14  0317abf37c  and_to_or              [[ $日本語 > 0 ]] && echo "位置は文字単位"  =>  [[ $日本語 > 0 ]] || echo "位置は文字単位"
+  14  d3032c9d5b  gt_to_lt               [[ $日本語 > 0 ]] && echo "位置は文字単位"  =>  [[ $日本語 < 0 ]] && echo "位置は文字単位"
+  15  5d1fd3de10  minus1day_to_plus1day  when=$(date -d "$d -1 day" +%F)  =>  when=$(date -d "$d +1 day" +%F)
+  17  d2a60ee91f  return1_to_return0     return 1  =>  return 0
+  17  0677466151  delete_statement       return 1  =>  :
+  20  478a242438  delete_statement       query+=(--arg x 1)  =>  :
+  21  42f699517a  delete_statement       ret=$?  =>  :
+  22  1cbb8e3d2a  delete_statement       argc_foo=bar  =>  :
+  23  d291bd44d3  and_to_or              [[ "$ret" == 0 ]] && query+=(y)  =>  [[ "$ret" == 0 ]] || query+=(y)
+  23  d80d31d89b  eq_to_ne               [[ "$ret" == 0 ]] && query+=(y)  =>  [[ "$ret" != 0 ]] && query+=(y)
+  23  7f34cec052  delete_statement       [[ "$ret" == 0 ]] && query+=(y)  =>  :
+  24  5cb4cdb78b  delete_statement       echo "dup"  =>  :
+  25  342069fbfa  delete_statement       echo "dup"  =>  :
+  26  cf2f38fc20  plus1_to_plus2         x=$(( 1 + 1 )); y=$(( 2 + 1 ))  =>  x=$(( 1 + 2 )); y=$(( 2 + 1 ))
+  28  5586d37a6b  plus1_to_plus2         x=$(( 1 + 1 ))  # mutate: skip 境界の確認はテスト対象外  =>  x=$(( 1 + 2 ))  # mutate: skip 境界の確認はテスト対象外
+  32  e0246c35c6  plus1_to_plus2         y=$(( 2 + 1 ))  =>  y=$(( 2 + 2 ))
+  34  ce5a205a94  plus1_to_plus2         z=$(( 3 + 1 ))  =>  z=$(( 3 + 2 ))
+  35  74a827324a  plus1_to_plus2         w=$(( 4 + 1 ))  =>  w=$(( 4 + 2 ))
+  37  0c691c055a  plus1_to_plus2         q=$(( 5 + 1 ))  =>  q=$(( 5 + 2 ))
+  38  4fb26028d1  plus1_to_plus2         echo "# mutate: skip" ; r=$(( 6 + 1 ))  =>  echo "# mutate: skip" ; r=$(( 6 + 2 ))
+  38  842a00bc46  delete_statement       echo "# mutate: skip" ; r=$(( 6 + 1 ))  =>  :
+  42  5079ad56f4  plus1_to_plus2         s=$(( 7 + 1 ))  =>  s=$(( 7 + 2 ))
+  44  d45806ec64  plus1_to_plus2         t=$(( 8 + 1 ))  =>  t=$(( 8 + 2 ))
+  46  df30ce2bb8  plus1_to_plus2         u=$(( 9 + 1 ))  =>  u=$(( 9 + 2 ))
+  59  d7aff5a3e9  delete_statement       echo "第一 $x 第二" >&2  =>  :
+  61  91a7c45b28  delete_statement       echo "$a" "x$b" 'raw' "msg" >&2  =>  :
+42 mutants

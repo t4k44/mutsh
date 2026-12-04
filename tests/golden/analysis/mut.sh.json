@@ -1,0 +1,165 @@
+{
+  "comments": [
+    {
+      "end": 19,
+      "start": 0
+    },
+    {
+      "end": 51,
+      "start": 20
+    },
+    {
+      "end": 626,
+      "start": 599
+    },
+    {
+      "end": 648,
+      "start": 627
+    },
+    {
+      "end": 662,
+      "start": 649
+    },
+    {
+      "end": 706,
+      "start": 679
+    },
+    {
+      "end": 755,
+      "start": 737
+    },
+    {
+      "end": 867,
+      "start": 854
+    },
+    {
+      "end": 901,
+      "start": 883
+    }
+  ],
+  "fragments": [
+    {
+      "after_var": false,
+      "end": 122,
+      "kind": "data",
+      "start": 120
+    },
+    {
+      "after_var": false,
+      "end": 176,
+      "kind": "data",
+      "start": 170
+    },
+    {
+      "after_var": false,
+      "end": 237,
+      "kind": "data",
+      "start": 235
+    },
+    {
+      "after_var": false,
+      "end": 258,
+      "kind": "data",
+      "start": 257
+    },
+    {
+      "after_var": false,
+      "end": 393,
+      "kind": "data",
+      "start": 386
+    },
+    {
+      "after_var": true,
+      "end": 420,
+      "kind": "data",
+      "start": 413
+    },
+    {
+      "after_var": false,
+      "end": 538,
+      "kind": "data",
+      "start": 535
+    },
+    {
+      "after_var": false,
+      "end": 549,
+      "kind": "data",
+      "start": 546
+    },
+    {
+      "after_var": false,
+      "end": 791,
+      "kind": "data",
+      "start": 777
+    },
+    {
+      "after_var": false,
+      "end": 1139,
+      "kind": "data",
+      "start": 1134
+    },
+    {
+      "after_var": false,
+      "end": 1146,
+      "kind": "data",
+      "start": 1140
+    },
+    {
+      "after_var": true,
+      "end": 1153,
+      "kind": "data",
+      "start": 1148
+    },
+    {
+      "after_var": false,
+      "end": 1164,
+      "kind": "message",
+      "start": 1161
+    },
+    {
+      "after_var": true,
+      "end": 1169,
+      "kind": "message",
+      "start": 1166
+    },
+    {
+      "after_var": false,
+      "end": 1191,
+      "kind": "message",
+      "start": 1183
+    },
+    {
+      "after_var": false,
+      "end": 1214,
+      "kind": "message",
+      "start": 1213
+    },
+    {
+      "after_var": false,
+      "end": 1222,
+      "kind": "message",
+      "start": 1219
+    },
+    {
+      "after_var": false,
+      "end": 1228,
+      "kind": "message",
+      "start": 1225
+    }
+  ],
+  "jq_programs": [
+    {
+      "end": 951,
+      "start": 925,
+      "variables": []
+    },
+    {
+      "end": 1125,
+      "start": 976,
+      "variables": [
+        "n"
+      ]
+    }
+  ],
+  "lang": "bash"
+}

@@ -1,0 +1,9 @@
+# mutsh list の出力が、Python 版の `mutate list` と同じになることを確かめる組み合わせ。
+# 入力(tests/fixtures/corpus/ の中)  ラベル  引数(空白区切り)
+# 正解は tools/regen_golden.fish が <入力>.<ラベル>.txt として作る。
+tiny.sh default
+mut.sh strings_all+jq_ops --strings all --jq ops
+mut.sh first_only+no_pragma --first-only --no-pragma
+mut.fish default
+jqdemo.sh strings_all+jq_ops --strings all --jq ops
+ftest.fish default
