@@ -393,10 +393,10 @@ mod tests {
 
     fn read_pid(path: &Path) -> i32 {
         for _ in 0..100 {
-            if let Ok(s) = fs::read_to_string(path) {
-                if let Ok(n) = s.trim().parse() {
-                    return n;
-                }
+            if let Ok(s) = fs::read_to_string(path)
+                && let Ok(n) = s.trim().parse()
+            {
+                return n;
             }
             thread::sleep(Duration::from_millis(20));
         }

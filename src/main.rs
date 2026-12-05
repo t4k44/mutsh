@@ -1,5 +1,5 @@
 use std::fs;
-use std::io::{self, BufWriter, Write};
+use std::io::{self, BufWriter, IsTerminal, Write};
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -10,14 +10,12 @@ use anyhow::{Context, Result, bail};
 use clap::{CommandFactory, Parser};
 use indicatif::{ProgressBar, ProgressStyle};
 
-use mutsh::cli::{Cli, Command, GenArgs, ListArgs, RESULTS, RunArgs};
+use mutsh::cli::{Cli, Command, GenArgs, IgnoreArgs, LEDGER, ListArgs, RESULTS, ReportArgs, RunArgs};
 use mutsh::exec::{self, Ctx, Exit, Workspace};
 use mutsh::mutants::{self, JqMode, Mutant};
-use mutsh::store::{self, Record, Status};
-use mutsh::{backends::Runner, project, rules};
+use mutsh::store::{self, LedgerEntry, Status};
+use mutsh::{backends::Runner, plan, project, report, rules};
 
-/// 未実装のコマンドの終了コード(EX_SOFTWARE)。Python 版の 0 / 1 / 2 / 130 とは混ざらない値にしてある。
-const NOT_IMPLEMENTED: u8 = 70;
 const INTERRUPTED: u8 = 130;
 
 fn main() -> ExitCode {
@@ -86,18 +84,62 @@ fn tail_chars(s: &str, n: usize) -> &str {
     s.char_indices().nth(skip).map_or("", |(i, _)| &s[i..])
 }
 
-fn cmd_run(a: &RunArgs) -> Result<ExitCode> {
-    // 次の段階(E)で足す機能は、黙って無視せずに断る
-    for (given, name) in [
-        (a.rerun, "--rerun"),
-        (a.lines.is_some(), "--lines"),
-        (a.ledger.is_some(), "--ledger"),
-        (a.slowest > 0, "--slowest"),
-    ] {
-        if given {
-            bail!("{name} はまだ対応していません(E 段階)");
-        }
+fn use_color() -> bool {
+    io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none()
+}
+
+/// 標準出力に書く。`mutsh report | head` のように読み手が先に閉じても、失敗にしない。
+fn print_stdout(text: &str) {
+    let _ = io::stdout().lock().write_all(text.as_bytes());
+}
+
+fn cmd_report(a: &ReportArgs) -> Result<ExitCode> {
+    let file = a.file.clone().unwrap_or_else(|| a.root.join(RESULTS));
+    let Some(data) = store::load_results(&file)? else {
+        eprintln!("{} がありません", file.display());
+        return Ok(ExitCode::from(2));
+    };
+    if a.quickfix {
+        print_stdout(
+            &report::quickfix_lines(&data)
+                .iter()
+                .map(|l| format!("{l}\n"))
+                .collect::<String>(),
+        );
+    } else {
+        print_stdout(&report::render(&data, a.slowest, use_color()));
     }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn cmd_ignore(a: &IgnoreArgs) -> Result<ExitCode> {
+    let results = a.results.clone().unwrap_or_else(|| a.root.join(RESULTS));
+    let ledger = a.ledger.clone().unwrap_or_else(|| a.root.join(LEDGER));
+    let data = store::load_results(&results)?;
+    let Some((data, m)) = data
+        .as_ref()
+        .and_then(|d| Some((d, d.mutants.iter().find(|m| m.id == a.mutant_id)?)))
+    else {
+        eprintln!("{} が {} にありません", a.mutant_id, results.display());
+        return Ok(ExitCode::from(2));
+    };
+    store::add_to_ledger(
+        &ledger,
+        LedgerEntry {
+            id: m.id.clone(),
+            target: data.target.clone(),
+            line: m.line,
+            op: m.op.clone(),
+            original: m.original.clone(),
+            mutated: m.mutated.clone(),
+            reason: a.reason.clone(),
+        },
+    )?;
+    println!("{} に追加しました: {}  =>  {}", ledger.display(), m.original, m.mutated);
+    Ok(ExitCode::SUCCESS)
+}
+
+fn cmd_run(a: &RunArgs) -> Result<ExitCode> {
     let root = a
         .root
         .canonicalize()
@@ -112,16 +154,20 @@ fn cmd_run(a: &RunArgs) -> Result<ExitCode> {
     let (rel_t, text, all) = generate(&a.target, &root, &a.generate)?;
     let lang = a.generate.lang.pick(&a.target);
 
-    // 振り分け: pragma(skip) / 今回回す。台帳(等価)と前回の結果の引き継ぎは E 段階
-    let mut records: Vec<Record> = all
-        .iter()
-        .filter_map(|m| {
-            m.skip
-                .as_ref()
-                .map(|reason| Record::new(m, Status::Skipped, 0.0, Some(reason.clone())))
-        })
-        .collect();
-    let todo: Vec<Mutant> = all.into_iter().filter(|m| m.skip.is_none()).collect();
+    // 振り分け: 台帳(等価)/ pragma(skip)/ 前回の結果から引き継ぐ / 今回回す
+    let ledger_path = a.ledger.clone().unwrap_or_else(|| root.join(LEDGER));
+    let ledger = store::load_ledger(&ledger_path)?;
+    let prev = if a.rerun || a.lines.is_some() {
+        store::load_results(&results_path)?
+    } else {
+        None
+    };
+    let plan::Plan {
+        mut records,
+        todo,
+        carried,
+        stale,
+    } = plan::plan(&all, &ledger, prev.as_ref(), a.rerun, a.lines);
 
     // Ctrl-C: 実行中のテストを止めて、そこまでの結果を書いて終わる。2回目は即終了
     let cancel = Arc::new(AtomicBool::new(false));
@@ -166,7 +212,7 @@ fn cmd_run(a: &RunArgs) -> Result<ExitCode> {
         30f64.max(base_sec * 10.0)
     };
     eprintln!(
-        "baseline {base_sec:.1}s / mutants {} 件を実行 (jobs={jobs}, timeout={limit:.0}s, abort={use_abort})",
+        "baseline {base_sec:.1}s / mutants {} 件を実行 (jobs={jobs}, timeout={limit:.0}s, abort={use_abort}, 引き継ぎ {carried} 件, stale {stale} 件)",
         todo.len()
     );
 
@@ -191,7 +237,7 @@ fn cmd_run(a: &RunArgs) -> Result<ExitCode> {
             _ => 3,
         };
         counts[k] += 1;
-        records.push(Record::new(m, o.status, o.secs, None));
+        records.push(store::Record::new(m, o.status, o.secs, None));
         bar.set_message(format!(
             "k={} s={} u={} t={}",
             counts[0], counts[1], counts[2], counts[3]
@@ -213,24 +259,8 @@ fn cmd_run(a: &RunArgs) -> Result<ExitCode> {
         },
     )?;
 
-    // 簡易の表示。表の整形と --quickfix は、report コマンド(E 段階)で作る
+    print_stdout(&report::render(&data, a.slowest, use_color()));
     let s = &data.summary;
-    let score = s.score.map_or("-".to_string(), |v| format!("{v}%"));
-    println!(
-        "killed {} / survived {} / unviable {} / timeout {} / skipped {}  (total {})  score {score}",
-        s.killed, s.survived, s.unviable, s.timeout, s.skipped, s.total
-    );
-    let mut out = BufWriter::new(io::stdout().lock());
-    let _ = (|| -> io::Result<()> {
-        for r in data.mutants.iter().filter(|r| r.status == Status::Survived) {
-            writeln!(
-                out,
-                "survived {}",
-                mutant_line(r.line, &r.id, &r.op, &r.original, &r.mutated)
-            )?;
-        }
-        out.flush()
-    })();
     eprintln!("結果: {}", results_path.display());
 
     if interrupted {
@@ -244,16 +274,14 @@ fn cmd_run(a: &RunArgs) -> Result<ExitCode> {
 }
 
 fn run(cli: Cli) -> Result<ExitCode> {
-    let name = match &cli.command {
+    match &cli.command {
         Command::Completion { shell } => {
             clap_complete::generate(*shell, &mut Cli::command(), "mutsh", &mut io::stdout());
-            return Ok(ExitCode::SUCCESS);
+            Ok(ExitCode::SUCCESS)
         }
-        Command::List(a) => return cmd_list(a),
-        Command::Run(a) => return cmd_run(a),
-        Command::Report(_) => "report",
-        Command::Ignore(_) => "ignore",
-    };
-    eprintln!("mutsh {name}: まだ実装していません(E 段階)");
-    Ok(ExitCode::from(NOT_IMPLEMENTED))
+        Command::List(a) => cmd_list(a),
+        Command::Run(a) => cmd_run(a),
+        Command::Report(a) => cmd_report(a),
+        Command::Ignore(a) => cmd_ignore(a),
+    }
 }

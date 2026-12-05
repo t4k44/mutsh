@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "equivalent": [
+    {
+      "id": "2a2f2e28b8",
+      "target": "tiny.sh",
+      "line": 8,
+      "op": "and_to_or",
+      "original": "[[ -n \"$name\" ]] && [[ -n \"$2\" ]] && echo \"extra=$2\"",
+      "mutated": "[[ -n \"$name\" ]] || [[ -n \"$2\" ]] && echo \"extra=$2\"",
+      "reason": "等価:境界は見ない"
+    }
+  ]
+}

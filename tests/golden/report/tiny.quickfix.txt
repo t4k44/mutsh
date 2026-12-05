@@ -1,0 +1,3 @@
+tiny.sh:8:17: survived [and_to_or] [[ -n "$name" ]] && [[ -n "$2" ]] && echo "extra=$2"  =>  [[ -n "$name" ]] || [[ -n "$2" ]] && echo "extra=$2"  (2a2f2e28b8)
+tiny.sh:9:18: survived [plus1_to_plus2] count=$(( ${3:-1} + 1 ))  =>  count=$(( ${3:-1} + 2 ))  (7cde7b7b07)
+tiny.sh:11:1: survived [delete_statement] echo "count=$count"  =>  :  (1ba76917ee)

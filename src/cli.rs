@@ -12,6 +12,7 @@ use clap_complete::Shell;
 use crate::backends::RunnerChoice;
 use crate::lang::LangChoice;
 use crate::mutants::{GenOptions, JqMode, Strings};
+use crate::plan::LineRange;
 
 /// root からの相対パス。Python 版 0.3.1 と同じ置き場所。
 pub const RESULTS: &str = "tests/mutate-results.json";
@@ -113,7 +114,7 @@ pub struct RunArgs {
     pub rerun: bool,
     /// 対象行 例: 100-150 / 42
     #[arg(long, value_name = "RANGE")]
-    pub lines: Option<String>,
+    pub lines: Option<LineRange>,
     /// テストを最初の失敗で止めない(既定は止める。ランナーが対応していれば)
     #[arg(long)]
     pub no_abort: bool,

@@ -96,13 +96,16 @@ fn results_json_goes_under_tests_by_default_and_has_the_expected_shape() {
         }
     }
 
-    // 画面には、件数と、生き残りの一覧
+    // 画面には、report と同じ表示(件数・score・生き残りの一覧)
     let (stdout, stderr) = (out(&o), err(&o));
-    assert!(
-        stdout.contains("killed 6 / survived 3") && stdout.contains("score 66.7%"),
-        "{stdout}"
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(
+        lines[0],
+        "mutants: 9  killed: 6  survived: 3  unviable: 0  timeout: 0  equivalent: 0  skipped: 0"
     );
-    assert_eq!(stdout.lines().filter(|l| l.starts_with("survived ")).count(), 3);
+    assert!(lines[1].starts_with("score: 66.7%   ("), "{stdout}");
+    assert!(stdout.contains("\nsurvived (tiny.sh):\n"), "{stdout}");
+    assert_eq!(stdout.lines().filter(|l| l.starts_with("       - ")).count(), 3); // 生き残りの diff
     assert!(
         stderr.contains("結果: ") && stderr.contains("mutate-results.json") && stderr.contains("baseline"),
         "{stderr}"
@@ -227,25 +230,6 @@ fn a_baseline_that_does_not_finish_is_reported_as_a_timeout() {
 }
 
 #[test]
-fn options_for_the_next_stage_are_refused_loudly() {
-    let work = tempfile::tempdir().unwrap();
-    for args in [
-        ["--rerun"].as_slice(),
-        &["--lines", "1-3"],
-        &["--ledger", "l.json"],
-        &["--slowest", "3"],
-    ] {
-        let o = mutsh_in(work.path(), &[&["run", "x.sh", "x.bats"], args].concat());
-        assert_eq!(o.status.code(), Some(2), "{args:?}");
-        assert!(
-            err(&o).contains(args[0]) && err(&o).contains("E 段階"),
-            "{args:?}: {}",
-            err(&o)
-        );
-    }
-}
-
-#[test]
 fn jq_ops_without_jq_on_the_path_is_an_error() {
     let work = tempfile::tempdir().unwrap();
     fs::write(work.path().join("x.sh"), "echo a\n").unwrap();
@@ -319,4 +303,294 @@ fn ctrl_c_stops_running_tests_writes_partial_results_and_exits_130() {
     std::thread::sleep(Duration::from_millis(200));
     let left = procs_with_arg("7.3149");
     assert!(left.is_empty(), "実行中のテストが残っています: {left:?}");
+}
+
+// ---- 台帳・再開・行範囲・report
+
+fn run_tiny(work: &Path, extra: &[&str]) -> Output {
+    let mut args = vec!["run", "tiny.sh", "tiny.bats"];
+    args.extend(extra);
+    let o = mutsh_in(work, &args);
+    assert!(o.status.success(), "{}", err(&o));
+    o
+}
+
+fn results_of(work: &Path) -> Value {
+    json(&work.join("tests/mutate-results.json"))
+}
+
+fn status_of(r: &Value, id: &str) -> String {
+    r["mutants"].as_array().unwrap().iter().find(|m| m["id"] == id).unwrap()["status"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+fn survivors(r: &Value) -> Vec<String> {
+    r["mutants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|m| m["status"] == "survived")
+        .map(|m| m["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn ignore_records_an_equivalent_mutant_and_the_next_run_excludes_it_from_the_score() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny();
+    run_tiny(work.path(), &[]);
+    let id = survivors(&results_of(work.path()))[0].clone();
+
+    let o = mutsh_in(work.path(), &["ignore", &id, "--reason", "等価: 境界は見ない"]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(
+        out(&o).contains("tests/.mutate-ignore.json に追加しました: "),
+        "{}",
+        out(&o)
+    ); // tests/ が無くても作る
+    let ledger = json(&work.path().join("tests/.mutate-ignore.json"));
+    assert_eq!(
+        (
+            ledger["version"].as_u64(),
+            ledger["equivalent"][0]["id"].as_str(),
+            ledger["equivalent"][0]["reason"].as_str()
+        ),
+        (Some(1), Some(id.as_str()), Some("等価: 境界は見ない"))
+    );
+    assert_eq!(ledger["equivalent"][0]["target"], "tiny.sh");
+
+    run_tiny(work.path(), &[]);
+    let r = results_of(work.path());
+    assert_eq!(status_of(&r, &id), "equivalent");
+    let m = r["mutants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["id"] == id.as_str())
+        .unwrap();
+    assert_eq!(
+        (m["note"].as_str(), m["duration_sec"].as_f64()),
+        (Some("等価: 境界は見ない"), Some(0.0))
+    ); // 回さない
+    let s = &r["summary"];
+    assert_eq!(
+        (s["equivalent"].as_u64(), s["survived"].as_u64(), s["score"].as_f64()),
+        (Some(1), Some(2), Some(75.0))
+    ); // 6 / (6 + 2)
+    assert_eq!(r["timing"]["count"].as_u64(), Some(8));
+}
+
+#[test]
+fn ledger_option_and_root_decide_where_the_ledger_lives() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny();
+    run_tiny(work.path(), &["--out", "r.json"]);
+    let id = survivors(&json(&work.path().join("r.json")))[0].clone();
+    let o = mutsh_in(
+        work.path(),
+        &[
+            "ignore",
+            &id,
+            "--reason",
+            "x",
+            "--results",
+            "r.json",
+            "--ledger",
+            "elsewhere/l.json",
+        ],
+    );
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(work.path().join("elsewhere/l.json").exists() && !work.path().join("tests").exists());
+    // run は、同じ --ledger を読む
+    let o = mutsh_in(
+        work.path(),
+        &[
+            "run",
+            "tiny.sh",
+            "tiny.bats",
+            "--out",
+            "r2.json",
+            "--ledger",
+            "elsewhere/l.json",
+        ],
+    );
+    assert!(o.status.success(), "{}", err(&o));
+    assert_eq!(status_of(&json(&work.path().join("r2.json")), &id), "equivalent");
+}
+
+#[test]
+fn ignore_with_an_unknown_id_or_without_results_exits_2() {
+    let work = tempfile::tempdir().unwrap();
+    let o = mutsh_in(work.path(), &["ignore", "abc123", "--reason", "x"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(
+        err(&o).contains("abc123") && err(&o).contains("mutate-results.json"),
+        "{}",
+        err(&o)
+    );
+    assert!(!work.path().join("tests").exists(), "何も作らない");
+
+    fs::create_dir_all(work.path().join("tests")).unwrap();
+    fs::write(work.path().join("tests/mutate-results.json"), r#"{"version":1,"target":"x","tests":"t","summary":{"total":0,"killed":0,"survived":0,"unviable":0,"timeout":0,"equivalent":0,"skipped":0,"score":null},"duration_sec":0.0,"baseline_sec":0.0,"timing":{"count":0,"total_sec":0.0,"avg_sec":0.0,"median_sec":0.0,"max_sec":0.0},"slow_tests":[],"mutants":[]}"#).unwrap();
+    let o = mutsh_in(work.path(), &["ignore", "abc123", "--reason", "x"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(err(&o).contains("abc123"), "{}", err(&o));
+}
+
+#[test]
+fn rerun_carries_killed_results_and_reruns_only_the_survivors() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny();
+    run_tiny(work.path(), &[]);
+    let before = results_of(work.path());
+
+    let o = run_tiny(work.path(), &["--rerun"]);
+    assert!(
+        err(&o).contains("mutants 3 件を実行") && err(&o).contains("引き継ぎ 6 件"),
+        "{}",
+        err(&o)
+    );
+    let after = results_of(work.path());
+    let get = |r: &Value, id: &str| {
+        r["mutants"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["id"] == id)
+            .unwrap()
+            .clone()
+    };
+    for m in before["mutants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|m| m["status"] == "killed")
+    {
+        assert_eq!(
+            get(&after, m["id"].as_str().unwrap()),
+            *m,
+            "killed は、前回の結果をそのまま引き継ぐ"
+        );
+    }
+    assert_eq!(survivors(&before), survivors(&after));
+    assert_eq!(after["summary"]["total"], before["summary"]["total"]);
+}
+
+#[test]
+fn rerun_without_a_previous_result_runs_everything() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny();
+    let o = run_tiny(work.path(), &["--rerun"]);
+    assert!(
+        err(&o).contains("mutants 9 件を実行") && err(&o).contains("引き継ぎ 0 件"),
+        "{}",
+        err(&o)
+    );
+}
+
+#[test]
+fn lines_runs_only_the_range_and_keeps_the_other_results() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny(); // 4 行目: test_z_to_n、5 行目: delete_statement、8 行目以降はそれ以外
+    run_tiny(work.path(), &[]);
+    let before = results_of(work.path());
+
+    let o = run_tiny(work.path(), &["--lines", "4-5"]);
+    assert!(
+        err(&o).contains("mutants 2 件を実行") && err(&o).contains("引き継ぎ 7 件"),
+        "{}",
+        err(&o)
+    );
+    let after = results_of(work.path());
+    assert_eq!(after["summary"]["total"], before["summary"]["total"]); // 範囲の外も、前回のものが残る
+
+    // 前回の結果が無ければ、範囲の外は載せない
+    let fresh = tiny();
+    let o = run_tiny(fresh.path(), &["--lines", "4-5"]);
+    assert!(
+        err(&o).contains("mutants 2 件を実行") && err(&o).contains("引き継ぎ 0 件"),
+        "{}",
+        err(&o)
+    );
+    assert_eq!(results_of(fresh.path())["summary"]["total"].as_u64(), Some(2));
+}
+
+#[test]
+fn a_bad_lines_range_is_a_usage_error() {
+    for (bad, hint) in [("5-3", "逆"), ("abc", "整数"), ("0", "1 以上")] {
+        let o = mutsh_in(Path::new("."), &["run", "x.sh", "x.bats", "--lines", bad]);
+        assert_eq!(o.status.code(), Some(2), "{bad}");
+        assert!(err(&o).contains(hint), "{bad}: {}", err(&o));
+    }
+}
+
+#[test]
+fn report_prints_what_run_printed_and_supports_quickfix_and_slowest() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny();
+    let ran = run_tiny(work.path(), &[]);
+    let rep = mutsh_in(work.path(), &["report"]);
+    assert!(rep.status.success(), "{}", err(&rep));
+    assert_eq!(out(&rep), out(&ran), "run の最後の表示は、report と同じ");
+
+    let qf = out(&mutsh_in(work.path(), &["report", "--quickfix"]));
+    assert_eq!(qf.lines().count(), 3);
+    assert!(
+        qf.lines()
+            .all(|l| l.starts_with("tiny.sh:") && l.contains(": survived [") && l.ends_with(')')),
+        "{qf}"
+    );
+
+    let slow = out(&mutsh_in(work.path(), &["report", "--slowest", "3"]));
+    assert!(
+        slow.contains("遅い mutant(上位 3):") && slow.contains("遅いテスト(ベースライン、上位 3):"),
+        "{slow}"
+    );
+    // run --slowest も同じ表示
+    let o = run_tiny(work.path(), &["--rerun", "--slowest", "2"]);
+    assert!(out(&o).contains("遅い mutant(上位 2):"), "{}", out(&o));
+
+    // --root と、ファイルの直接指定(rerun で結果が書き換わったので、そのあとの report と比べる)
+    let latest = out(&mutsh_in(work.path(), &["report"]));
+    let parent = work.path().parent().unwrap();
+    let name = work.path().file_name().unwrap().to_str().unwrap();
+    assert_eq!(out(&mutsh_in(parent, &["report", "--root", name])), latest);
+    assert_eq!(
+        out(&mutsh_in(
+            parent,
+            &["report", &format!("{name}/tests/mutate-results.json")]
+        )),
+        latest
+    );
+}
+
+#[test]
+fn report_without_results_exits_2() {
+    let work = tempfile::tempdir().unwrap();
+    let o = mutsh_in(work.path(), &["report"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(
+        err(&o).contains("mutate-results.json") && err(&o).contains("がありません"),
+        "{}",
+        err(&o)
+    );
+    // 読めない(版が違う)結果は、読めないと言う
+    fs::write(work.path().join("r.json"), r#"{"version": 9}"#).unwrap();
+    let o = mutsh_in(work.path(), &["report", "r.json"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(err(&o).contains("r.json"), "{}", err(&o));
 }

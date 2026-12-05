@@ -64,7 +64,7 @@ pub fn parse_bats_timing(output: &str) -> Vec<SlowTest> {
             })
         })
         .collect();
-    rows.sort_by(|a, b| b.ms.cmp(&a.ms)); // 安定ソート: 同じ時間なら出力の順
+    rows.sort_by_key(|r| std::cmp::Reverse(r.ms)); // 安定ソート: 同じ時間なら出力の順
     rows
 }
 

@@ -4,6 +4,7 @@
 #   mutants/   mutant の生成結果、標準の組み合わせごと(tools/dump_mutants.py --all-combos)
 #   list/      `mutate list` の表示(組み合わせは list/cases.txt)
 #   run/       `mutate run` の結果、mutant ごとの status(組み合わせは run/cases.txt。bats・fish・jq が要る)
+#   report/    Python 版が書いた結果 JSON・台帳と、`mutate report --quickfix` の出力(同じ入力から)
 #
 # 使い方: tools/regen_golden.fish MUTATE_DIR
 #   MUTATE_DIR  Python 版のリポジトリ(tools/dump_analysis.py と pyproject.toml があるディレクトリ)。uv が要る
@@ -23,7 +24,7 @@ end
 set -l root (path resolve (status dirname)/..)
 set -l corpus $root/tests/fixtures/corpus
 set -l golden $root/tests/golden
-mkdir -p $golden/analysis $golden/mutants $golden/list $golden/run
+mkdir -p $golden/analysis $golden/mutants $golden/list $golden/run $golden/report
 
 for f in $corpus/*
     set -l name (path basename $f)
@@ -81,3 +82,25 @@ for line in (string match -rv '^\s*(#|$)' <$golden/run/cases.txt)
     rm -rf $work
     echo "wrote run/$cols[1].$cols[2].json"
 end
+
+# report: Python 版が書く結果 JSON・台帳・quickfix。形式が同じ(読み書きできる)ことの確認に使う
+set -l work (mktemp -d)
+cp -r $root/tests/fixtures/run/tiny/. $work/
+pushd $work
+uv run --quiet --project $py python -m mutate run tiny.sh tiny.bats --out results.json >/dev/null 2>result.err
+or begin
+    popd
+    echo "error: mutate run に失敗しました(Python 版)" >&2
+    cat $work/result.err >&2
+    rm -rf $work
+    exit 1
+end
+uv run --quiet --project $py python -m mutate report results.json --quickfix >quickfix.txt
+set -l first_survivor (jq -r '[.mutants[] | select(.status == "survived")][0].id' results.json)
+uv run --quiet --project $py python -m mutate ignore $first_survivor --reason 等価:境界は見ない --results results.json --ledger ledger.json >/dev/null
+popd
+cp $work/results.json $golden/report/tiny.results.json
+cp $work/quickfix.txt $golden/report/tiny.quickfix.txt
+cp $work/ledger.json $golden/report/tiny.ledger.json
+rm -rf $work
+echo "wrote report/tiny.results.json tiny.quickfix.txt tiny.ledger.json"

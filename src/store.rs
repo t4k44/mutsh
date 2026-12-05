@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
 use crate::backends::SlowTest;
@@ -136,6 +136,7 @@ pub struct Results {
     pub duration_sec: f64,
     pub baseline_sec: f64,
     pub timing: TimingStats,
+    #[serde(default)]
     pub slow_tests: Vec<SlowTest>,
     pub mutants: Vec<Record>,
 }
@@ -172,6 +173,85 @@ pub fn save_results(path: &Path, run: Run) -> Result<Results> {
     let json = serde_json::to_string_pretty(&data)? + "\n";
     fs::write(path, json).with_context(|| format!("{} に書けません", path.display()))?;
     Ok(data)
+}
+
+/// 前回の結果を読む。ファイルが無ければ None。形式の版が違えば、読めないとして断る。
+pub fn load_results(path: &Path) -> Result<Option<Results>> {
+    let Some(text) = read_if_exists(path)? else {
+        return Ok(None);
+    };
+    let data: Results = serde_json::from_str(&text).with_context(|| format!("{} を読めません", path.display()))?;
+    check_version(path, data.version)?;
+    Ok(Some(data))
+}
+
+fn read_if_exists(path: &Path) -> Result<Option<String>> {
+    match fs::read_to_string(path) {
+        Ok(t) => Ok(Some(t)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e).with_context(|| format!("{} を読めません", path.display())),
+    }
+}
+
+fn check_version(path: &Path, version: u32) -> Result<()> {
+    if version != VERSION {
+        bail!(
+            "{}: version {version} には対応していません(対応しているのは {VERSION})",
+            path.display()
+        );
+    }
+    Ok(())
+}
+
+// ---- 等価 mutant の台帳
+
+/// 等価と判断した mutant。キーの並びは Python 版と同じ(台帳はそのまま読み書きできる)。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LedgerEntry {
+    pub id: String,
+    pub target: String,
+    pub line: usize,
+    pub op: String,
+    pub original: String,
+    pub mutated: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Ledger {
+    pub version: u32,
+    pub equivalent: Vec<LedgerEntry>,
+}
+
+impl Default for Ledger {
+    fn default() -> Self {
+        Ledger {
+            version: VERSION,
+            equivalent: Vec::new(),
+        }
+    }
+}
+
+/// 台帳を読む。ファイルが無ければ空。
+pub fn load_ledger(path: &Path) -> Result<Ledger> {
+    let Some(text) = read_if_exists(path)? else {
+        return Ok(Ledger::default());
+    };
+    let data: Ledger = serde_json::from_str(&text).with_context(|| format!("{} を読めません", path.display()))?;
+    check_version(path, data.version)?;
+    Ok(data)
+}
+
+/// 台帳に足す。同じ ID があれば置き換えて(末尾に回す)、親ディレクトリが無ければ作る。
+pub fn add_to_ledger(path: &Path, entry: LedgerEntry) -> Result<()> {
+    let mut ledger = load_ledger(path)?;
+    ledger.equivalent.retain(|e| e.id != entry.id);
+    ledger.equivalent.push(entry);
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).with_context(|| format!("{} を作れません", dir.display()))?;
+    }
+    fs::write(path, serde_json::to_string_pretty(&ledger)? + "\n")
+        .with_context(|| format!("{} に書けません", path.display()))
 }
 
 #[cfg(test)]
@@ -338,5 +418,67 @@ mod tests {
             Record::new(&m, Status::Skipped, 0.0, Some("x".into())).note.as_deref(),
             Some("x")
         );
+    }
+}
+
+#[cfg(test)]
+mod ledger_tests {
+    use super::*;
+
+    fn entry(id: &str, reason: &str) -> LedgerEntry {
+        LedgerEntry {
+            id: id.into(),
+            target: "x.sh".into(),
+            line: 3,
+            op: "op".into(),
+            original: "日本語 && x".into(),
+            mutated: "日本語 || x".into(),
+            reason: reason.into(),
+        }
+    }
+
+    #[test]
+    fn a_missing_ledger_or_results_file_is_empty_not_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(load_ledger(&dir.path().join("none.json")).unwrap(), Ledger::default());
+        assert!(load_results(&dir.path().join("none.json")).unwrap().is_none());
+    }
+
+    #[test]
+    fn add_to_ledger_creates_parents_appends_and_replaces_by_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("tests/.mutate-ignore.json"); // tests/ が無くても作る
+        add_to_ledger(&path, entry("a", "最初")).unwrap();
+        add_to_ledger(&path, entry("b", "二つ目")).unwrap();
+        add_to_ledger(&path, entry("a", "言い直し")).unwrap(); // 同じ ID は置き換えて、末尾へ
+        let l = load_ledger(&path).unwrap();
+        let got: Vec<(&str, &str)> = l
+            .equivalent
+            .iter()
+            .map(|e| (e.id.as_str(), e.reason.as_str()))
+            .collect();
+        assert_eq!(got, [("b", "二つ目"), ("a", "言い直し")]);
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.ends_with("}\n") && text.contains("日本語 && x"), "{text}");
+        // キーの並びは Python 版と同じ(version が先、エントリは id から reason)
+        assert!(text.starts_with("{\n  \"version\": 1,\n  \"equivalent\": [\n    {\n      \"id\": \"b\",\n      \"target\": \"x.sh\",\n      \"line\": 3,\n      \"op\": \"op\","), "{text}");
+    }
+
+    #[test]
+    fn unknown_versions_and_broken_files_are_refused_with_the_file_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("ledger.json");
+        fs::write(&p, r#"{"version": 2, "equivalent": []}"#).unwrap();
+        let e = format!("{:#}", load_ledger(&p).unwrap_err());
+        assert!(e.contains("ledger.json") && e.contains("version 2"), "{e}");
+        fs::write(&p, "{").unwrap();
+        assert!(format!("{:#}", load_ledger(&p).unwrap_err()).contains("ledger.json"));
+        let r = dir.path().join("r.json");
+        fs::write(&r, "[]").unwrap();
+        assert!(format!("{:#}", load_results(&r).unwrap_err()).contains("r.json"));
+        // 書き込めない台帳(親がファイル)
+        let blocked = dir.path().join("file");
+        fs::write(&blocked, "").unwrap();
+        assert!(add_to_ledger(&blocked.join("l.json"), entry("a", "x")).is_err());
     }
 }

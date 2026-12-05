@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "target": "tiny.sh",
+  "tests": "tiny.bats",
+  "summary": {
+    "total": 9,
+    "killed": 6,
+    "survived": 3,
+    "unviable": 0,
+    "timeout": 0,
+    "equivalent": 0,
+    "skipped": 0,
+    "score": 66.7
+  },
+  "duration_sec": 0.8,
+  "baseline_sec": 0.17,
+  "timing": {
+    "count": 9,
+    "total_sec": 1.8,
+    "avg_sec": 0.2,
+    "median_sec": 0.22,
+    "max_sec": 0.22
+  },
+  "slow_tests": [
+    {
+      "name": "名前を渡すと挨拶する",
+      "ms": 10
+    },
+    {
+      "name": "第2引数があれば extra を出す",
+      "ms": 10
+    },
+    {
+      "name": "名前なしは使い方を出して終了コード2",
+      "ms": 9
+    }
+  ],
+  "mutants": [
+    {
+      "id": "df147f4820",
+      "line": 4,
+      "col": 6,
+      "op": "test_z_to_n",
+      "original": "if [[ -z \"$name\" ]]; then",
+      "mutated": "if [[ -n \"$name\" ]]; then",
+      "status": "killed",
+      "duration_sec": 0.172
+    },
+    {
+      "id": "41e52fb74c",
+      "line": 5,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"usage: tiny.sh NAME\" >&2",
+      "mutated": ":",
+      "status": "killed",
+      "duration_sec": 0.171
+    },
+    {
+      "id": "44b2f4041d",
+      "line": 8,
+      "col": 3,
+      "op": "test_n_to_z",
+      "original": "[[ -n \"$name\" ]] && [[ -n \"$2\" ]] && echo \"extra=$2\"",
+      "mutated": "[[ -z \"$name\" ]] && [[ -n \"$2\" ]] && echo \"extra=$2\"",
+      "status": "killed",
+      "duration_sec": 0.22
+    },
+    {
+      "id": "2a2f2e28b8",
+      "line": 8,
+      "col": 17,
+      "op": "and_to_or",
+      "original": "[[ -n \"$name\" ]] && [[ -n \"$2\" ]] && echo \"extra=$2\"",
+      "mutated": "[[ -n \"$name\" ]] || [[ -n \"$2\" ]] && echo \"extra=$2\"",
+      "status": "survived",
+      "duration_sec": 0.216
+    },
+    {
+      "id": "597c8baf05",
+      "line": 8,
+      "col": 23,
+      "op": "test_n_to_z",
+      "original": "[[ -n \"$name\" ]] && [[ -n \"$2\" ]] && echo \"extra=$2\"",
+      "mutated": "[[ -n \"$name\" ]] && [[ -z \"$2\" ]] && echo \"extra=$2\"",
+      "status": "killed",
+      "duration_sec": 0.22
+    },
+    {
+      "id": "34c8c6d9f8",
+      "line": 8,
+      "col": 34,
+      "op": "and_to_or",
+      "original": "[[ -n \"$name\" ]] && [[ -n \"$2\" ]] && echo \"extra=$2\"",
+      "mutated": "[[ -n \"$name\" ]] && [[ -n \"$2\" ]] || echo \"extra=$2\"",
+      "status": "killed",
+      "duration_sec": 0.216
+    },
+    {
+      "id": "7cde7b7b07",
+      "line": 9,
+      "col": 18,
+      "op": "plus1_to_plus2",
+      "original": "count=$(( ${3:-1} + 1 ))",
+      "mutated": "count=$(( ${3:-1} + 2 ))",
+      "status": "survived",
+      "duration_sec": 0.216
+    },
+    {
+      "id": "3d6681a642",
+      "line": 10,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"hello $name\"",
+      "mutated": ":",
+      "status": "killed",
+      "duration_sec": 0.166
+    },
+    {
+      "id": "1ba76917ee",
+      "line": 11,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"count=$count\"",
+      "mutated": ":",
+      "status": "survived",
+      "duration_sec": 0.216
+    }
+  ]
+}
