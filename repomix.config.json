@@ -28,13 +28,11 @@
     }
   },
   "include": [
-    "README.md",
     "Cargo.toml",
     "src/*.rs",
     "rules/*.json",
     "tools/*",
     "examples/dump_analysis.rs",
-    "tests/**/*",
   ],
   "ignore": {
     "useGitignore": true,
