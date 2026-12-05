@@ -28,7 +28,7 @@ bash / fish スクリプト用のミューテーションテストツール(Rust
 7. **区切りごとに記録する**。`docs/progress.md` に追記し、`docs/TODO.md` を更新する(完了した項目は progress へ移す)。README にチェックリストは置かない。
 8. **実プロジェクトで試すときは、先に `cargo build --release` してから `target/release/mutsh` を使う**。古いバイナリで確認して混乱した前例がある。
 9. 外に影響する操作(`cargo publish`、`git push`、Python 版リポジトリの変更)は、頼まれたときだけ行う。
-10. `docs/memo.md` と `mutsh.md` はユーザーの個人メモ(`.gitignore` 済み)。読み書きしない。
+10. `docs/memo.md` はユーザーの個人メモ(`.gitignore` 済み)。読み書きしない。
 
 ## コマンド(fish)
 
@@ -93,7 +93,7 @@ tools/compare_run.fish MUTATE_DIR TARGET TESTS [ARGS...]     # プロジェク�
 |---|---|---|
 | 単体 | `src/*.rs` の `#[cfg(test)]` | 各モジュールの仕様。Python 版のテストを移したものを含む |
 | golden(解析) | `tests/analysis_golden.rs` | 構文解析の結果が Python 版と一致 |
-| golden(mutant) | `tests/mutants_golden.rs` | 13 入力 × 7 オプションで mutant の全項目が一致 |
+| golden(mutant) | `tests/mutants_golden.rs` | 15 入力 × 7 オプションで mutant の全項目が一致 |
 | golden(list) | `tests/list_golden.rs` | `list` の表示が一致 |
 | golden(run) | `tests/run_golden.rs` | `run` の mutant ごとの status が一致(bats・fish・jq が要る) |
 | golden(report) | `tests/report_golden.rs` | Python 版の結果 JSON・台帳・quickfix との互換 |

@@ -1,0 +1,146 @@
+{
+  "comments": [
+    {
+      "end": 19,
+      "start": 0
+    },
+    {
+      "end": 89,
+      "start": 20
+    },
+    {
+      "end": 120,
+      "start": 91
+    },
+    {
+      "end": 366,
+      "start": 342
+    },
+    {
+      "end": 465,
+      "start": 452
+    }
+  ],
+  "fragments": [
+    {
+      "after_var": false,
+      "end": 241,
+      "kind": "data",
+      "start": 238
+    },
+    {
+      "after_var": false,
+      "end": 416,
+      "kind": "data",
+      "start": 413
+    },
+    {
+      "after_var": false,
+      "end": 449,
+      "kind": "data",
+      "start": 447
+    },
+    {
+      "after_var": false,
+      "end": 478,
+      "kind": "message",
+      "start": 475
+    },
+    {
+      "after_var": false,
+      "end": 493,
+      "kind": "data",
+      "start": 492
+    },
+    {
+      "after_var": false,
+      "end": 506,
+      "kind": "data",
+      "start": 505
+    },
+    {
+      "after_var": false,
+      "end": 524,
+      "kind": "message",
+      "start": 523
+    },
+    {
+      "after_var": false,
+      "end": 538,
+      "kind": "data",
+      "start": 537
+    }
+  ],
+  "jq_programs": [
+    {
+      "end": 141,
+      "start": 139,
+      "variables": []
+    },
+    {
+      "end": 170,
+      "start": 168,
+      "variables": [
+        "f"
+      ]
+    },
+    {
+      "end": 192,
+      "start": 190,
+      "variables": [
+        "r"
+      ]
+    },
+    {
+      "end": 224,
+      "start": 222,
+      "variables": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "end": 247,
+      "start": 244,
+      "variables": [
+        "k"
+      ]
+    },
+    {
+      "end": 258,
+      "start": 256,
+      "variables": []
+    },
+    {
+      "end": 270,
+      "start": 268,
+      "variables": []
+    },
+    {
+      "end": 285,
+      "start": 282,
+      "variables": []
+    },
+    {
+      "end": 300,
+      "start": 298,
+      "variables": []
+    },
+    {
+      "end": 316,
+      "start": 314,
+      "variables": []
+    },
+    {
+      "end": 328,
+      "start": 325,
+      "variables": []
+    },
+    {
+      "end": 339,
+      "start": 336,
+      "variables": []
+    }
+  ],
+  "lang": "bash"
+}

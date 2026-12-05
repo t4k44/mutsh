@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "end": 41,
+      "start": 0
+    },
+    {
+      "end": 113,
+      "start": 92
+    },
+    {
+      "end": 172,
+      "start": 151
+    },
+    {
+      "end": 207,
+      "start": 177
+    },
+    {
+      "end": 257,
+      "start": 239
+    }
+  ],
+  "fragments": [],
+  "jq_programs": [],
+  "lang": "fish"
+}
