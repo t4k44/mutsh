@@ -1,0 +1,4 @@
+- [ ] CI
+- [ ] github tagなど
+- [ ] fishtape対応
+- [ ] mutate mutsh

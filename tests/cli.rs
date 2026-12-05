@@ -233,7 +233,9 @@ fn list_survives_a_reader_that_closes_early() {
 
 #[test]
 fn missing_and_unreadable_targets_exit_2_and_name_the_file() {
-    let o = mutsh(&["run", "/nonexistent/x.sh", "x.bats"]);
+    let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), "x.bats", "");
+    let o = mutsh_in(dir.path(), &["run", "/nonexistent/x.sh", "x.bats"]);
     assert_eq!(o.status.code(), Some(2));
     assert!(err(&o).contains("x.sh"), "{}", err(&o));
 
@@ -263,15 +265,4 @@ fn broken_rules_exit_2_and_name_the_problem() {
     ]);
     assert_eq!(o.status.code(), Some(2));
     assert!(err(&o).contains("none.json"));
-}
-
-// ---- run(D 段階までの仮)
-
-#[test]
-fn run_generates_mutants_then_stops_as_not_implemented_yet() {
-    let dir = tempfile::tempdir().unwrap();
-    write(dir.path(), "x.sh", "a && b  # mutate: skip\nc && d\n");
-    let o = mutsh_in(dir.path(), &["run", "x.sh", "x.bats"]);
-    assert_eq!(o.status.code(), Some(70));
-    assert!(err(&o).contains("x.sh: mutant 2 件(うち skip 1)"), "{}", err(&o));
 }

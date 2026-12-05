@@ -1,0 +1,4 @@
+#!/usr/bin/env fish
+source (path resolve (status dirname)/../functions/ftest.fish)
+ftest $argv
+exit $status

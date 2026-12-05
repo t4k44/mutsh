@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "skip_line": [
+    "^(#|$)",
+    "^eval ",
+    "^[A-Za-z_0-9]+\\(\\) \\{"
+  ],
+  "replace": [
+    {
+      "name": "n_to_z",
+      "old": " -n ",
+      "new": " -z "
+    },
+    {
+      "name": "syntax_break",
+      "old": "then",
+      "new": "then ("
+    },
+    {
+      "name": "hang",
+      "old": "echo \"done\"",
+      "new": "sleep 100"
+    }
+  ],
+  "delete_statement": {
+    "name": "delete_statement",
+    "pattern": "^(query\\+=|\\[\\[.*\\]\\] && query\\+=|return |echo |ret=|argc_[a-z_]+=)",
+    "with": ":"
+  },
+  "strings": {
+    "marker": "XX",
+    "wrap_name": "string_wrap",
+    "message_name": "message_replace",
+    "message_commands": [
+      "echo",
+      "printf"
+    ],
+    "message_redirect": "^(1?>&2|>/dev/stderr)$"
+  },
+  "jq": {
+    "commands": [
+      "jq"
+    ],
+    "options_with_name_and_value": [
+      "--arg",
+      "--argjson",
+      "--slurpfile",
+      "--rawfile"
+    ],
+    "options_with_one_value": [
+      "--indent",
+      "-f",
+      "--from-file",
+      "-L"
+    ],
+    "replace": [
+      {
+        "name": "jq_break",
+        "old": " | ",
+        "new": " | | "
+      }
+    ],
+    "int": [],
+    "string_wrap": {
+      "name": "jq_string_wrap",
+      "marker": "XX"
+    }
+  }
+}

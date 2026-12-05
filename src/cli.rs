@@ -6,23 +6,16 @@
 use std::path::PathBuf;
 use std::thread::available_parallelism;
 
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Args, Parser, Subcommand};
 use clap_complete::Shell;
 
+use crate::backends::RunnerChoice;
 use crate::lang::LangChoice;
 use crate::mutants::{GenOptions, JqMode, Strings};
 
 /// root からの相対パス。Python 版 0.3.1 と同じ置き場所。
 pub const RESULTS: &str = "tests/mutate-results.json";
 pub const LEDGER: &str = "tests/.mutate-ignore.json";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum RunnerChoice {
-    /// テストのパスで決める(.bats なら bats、それ以外は ftest)
-    Auto,
-    Bats,
-    Ftest,
-}
 
 #[derive(Debug, Parser)]
 #[command(name = "mutsh", version, about = "bash / fish スクリプト用ミューテーションテスト")]

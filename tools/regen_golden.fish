@@ -3,6 +3,7 @@
 #   analysis/  構文解析の結果(tools/dump_analysis.py)
 #   mutants/   mutant の生成結果、標準の組み合わせごと(tools/dump_mutants.py --all-combos)
 #   list/      `mutate list` の表示(組み合わせは list/cases.txt)
+#   run/       `mutate run` の結果、mutant ごとの status(組み合わせは run/cases.txt。bats・fish・jq が要る)
 #
 # 使い方: tools/regen_golden.fish MUTATE_DIR
 #   MUTATE_DIR  Python 版のリポジトリ(tools/dump_analysis.py と pyproject.toml があるディレクトリ)。uv が要る
@@ -22,7 +23,7 @@ end
 set -l root (path resolve (status dirname)/..)
 set -l corpus $root/tests/fixtures/corpus
 set -l golden $root/tests/golden
-mkdir -p $golden/analysis $golden/mutants $golden/list
+mkdir -p $golden/analysis $golden/mutants $golden/list $golden/run
 
 for f in $corpus/*
     set -l name (path basename $f)
@@ -52,4 +53,31 @@ for line in (string match -rv '^\s*(#|$)' <$golden/list/cases.txt)
         exit 1
     end
     echo "wrote list/$cols[1].$cols[2].txt"
+end
+
+# run の結果: 入力のディレクトリを一時ディレクトリに複製して、Python 版を実際に回す
+for tool in bats fish jq
+    if not command -q $tool
+        echo "error: run の正解を作るには $tool が要ります" >&2
+        exit 2
+    end
+end
+for line in (string match -rv '^\s*(#|$)' <$golden/run/cases.txt)
+    set -l cols (string split -n ' ' -- $line)
+    set -l out $golden/run/$cols[1].$cols[2].json
+    set -l work (mktemp -d)
+    cp -r $root/tests/fixtures/run/$cols[1]/. $work/
+    pushd $work
+    uv run --quiet --project $py python -m mutate run $cols[3..] --out result.json >/dev/null 2>result.err
+    set -l st $status
+    popd
+    if test $st -ne 0
+        echo "error: mutate run $cols[3..] に失敗しました(Python 版)" >&2
+        cat $work/result.err >&2
+        rm -rf $work
+        exit 1
+    end
+    jq -S '[.mutants[] | {key: .id, value: .status}] | from_entries' $work/result.json >$out
+    rm -rf $work
+    echo "wrote run/$cols[1].$cols[2].json"
 end

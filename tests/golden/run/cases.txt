@@ -1,0 +1,9 @@
+# mutsh run の結果(mutant ごとの status)が、Python 版の `mutate run` と同じになることを確かめる組み合わせ。
+# 入力のディレクトリ(tests/fixtures/run/ の中)  ラベル  run の引数(対象 テスト ...)
+# 正解は tools/regen_golden.fish が <入力>.<ラベル>.json(ID -> status)として作る。bats・fish・jq が要る。
+tiny default tiny.sh tiny.bats
+tiny strings_all+first_only tiny.sh tiny.bats --strings all --first-only
+jqdemo strings_all+jq_ops jqdemo.sh jqdemo.bats --strings all --jq ops
+tiny_fish default tiny.fish tests
+edge jq_ops edge.sh edge.bats --rules rules.json --jq ops --timeout 3
+edge default edge.sh edge.bats --rules rules.json --timeout 3

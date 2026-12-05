@@ -40,6 +40,15 @@ impl Lang {
         }
     }
 
+    /// 構文チェックのコマンド。終了コードが 0 以外なら、その mutant は unviable(テストを回さない)。
+    pub fn syntax_cmd(self, path: &str) -> Vec<String> {
+        let cmd: [&str; 3] = match self {
+            Lang::Bash => ["bash", "-n", path],
+            Lang::Fish => ["fish", "--no-execute", path],
+        };
+        cmd.map(String::from).into()
+    }
+
     /// コメント・文字列・jq の位置を取り出す。fish は comment だけ(Python 版と同じ)。
     pub fn analyze(self, text: &str, rules: &Rules) -> Result<Analysis> {
         match self {
@@ -67,6 +76,12 @@ mod tests {
         assert_eq!(LangChoice::Auto.pick(Path::new("a/b.sh")), Lang::Bash);
         assert_eq!(LangChoice::Auto.pick(Path::new("fish")), Lang::Bash); // 拡張子ではない
         assert_eq!(LangChoice::Auto.pick(Path::new("b.fish.sh")), Lang::Bash);
+    }
+
+    #[test]
+    fn syntax_commands() {
+        assert_eq!(Lang::Bash.syntax_cmd("x.sh"), ["bash", "-n", "x.sh"]);
+        assert_eq!(Lang::Fish.syntax_cmd("x.fish"), ["fish", "--no-execute", "x.fish"]);
     }
 
     #[test]
