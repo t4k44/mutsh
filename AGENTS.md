@@ -10,7 +10,7 @@ mutsh の作業をするエージェント(Claude Code など)向けのガイド
 
 ## これは何か
 
-bash / fish スクリプト用のミューテーションテストツール(Rust 製の CLI)。Python 版 `mutate`(別リポジトリ。ローカルでは `~/ghq/github.com/t4k44/mutate`)を Rust に移行している。
+bash / fish スクリプト用のミューテーションテストツール(Rust 製の CLI)。Python 版 `mutate`(別リポジトリ。ローカルでは `~/ghq/github.com/t4k44/mutate`。廃止済みで、最後のタグが残っている)を Rust に移行した。
 
 - 対象のスクリプトに小さな変更(mutant)を入れ、テスト(bats / ftest)が失敗するかを見る。失敗しなければ、そのテストは変更を検出できていない(survived)。
 - 変更の種類(演算子など)は、コードではなく `rules/*.json` のデータで持つ。
@@ -45,7 +45,7 @@ cargo run -- list FILE --strings all --jq ops
 cargo run --example dump_analysis -- FILE          # 構文解析の結果(JSON)
 cargo run --example dump_mutants -- FILE --all-combos
 
-# Python 版との照合(MUTATE_DIR は Python 版の git clone。uv が要る)
+# Python 版との照合(廃止済み。MUTATE_DIR は Python 版の最後のタグを checkout した clone。uv が要る)
 tools/regen_golden.fish ~/ghq/github.com/t4k44/mutate        # golden の作り直し
 tools/compare_analysis.fish MUTATE_DIR FILE...               # 解析結果を比べる
 tools/compare_mutants.fish MUTATE_DIR FILE...                # mutant の生成を、7 通りの組み合わせで比べる
@@ -115,8 +115,10 @@ tools/compare_run.fish MUTATE_DIR TARGET TESTS [ARGS...]     # プロジェク�
 - `tempfile` は本体でも使う(dev-dependency ではない)。
 - `Cargo.lock` はコミットする(バイナリのクレートで、`cargo install --locked` に使う)。依存を上げたら、lock も一緒にコミットする。
 
-## Python 版との関係
+## Python 版との関係(廃止済み)
 
-- Python 版は判定用の正解で、移行が終わるまで残す。`tools/dump_analysis.py` と `tools/dump_mutants.py` は、Python 版リポジトリの `tools/` にある。
-- Python 版を廃止すると、`tools/regen_golden.fish` は動かなくなり、golden は固定になる。段取りは `docs/TODO.md`。
+- Python 版は廃止した。`tests/golden/` は、廃止時点の Python 版の出力で、**固定**として扱う(日常の作業では作り直さない)。`tools/dump_analysis.py` と `tools/dump_mutants.py` は、Python 版の最後のタグ側にあり、このリポジトリには無い。
+- `tools/regen_golden.fish` と `tools/compare_*.fish` は、Python 版の最後のタグを checkout した clone を `MUTATE_DIR` に渡したときだけ動く。普段は使わない。
+- テストが落ちたら、golden を作り直さず、Rust 側を直す(ルール 5)。Rust の書き方の方が自然なら、差として README に記録し、テストの側で明示する。
+- 足りない形が見つかったら、`tests/fixtures/corpus/` に入力を足し、最後のタグの clone で `compare_*.fish` → `regen_golden.fish` の順に照合できる。golden は新しい入力の分だけが増えること。
 - Python 版との意図的な違いは `README.md` に一覧がある。
