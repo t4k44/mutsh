@@ -32,7 +32,11 @@ pub fn have(cmd: &str) -> bool {
 pub fn missing(cmds: &[&str]) -> bool {
     let missing: Vec<_> = cmds.iter().filter(|c| !have(c)).collect();
     if !missing.is_empty() {
-        eprintln!("skip: {missing:?} がありません");
+        let msg = format!("skip: {missing:?} がありません");
+        if std::env::var_os("MUTSH_REQUIRE_E2E").is_some() {
+            panic!("{msg}(MUTSH_REQUIRE_E2E が設定されている)");
+        }
+        eprintln!("{msg}");
     }
     !missing.is_empty()
 }
