@@ -4,14 +4,14 @@
 
 bash / fish スクリプト用のミューテーションテストランナー。
 
-ミューテーションテストは、テストが「壊れたコードを見つけられるか」を確かめる手法です。コードに小さな変更(例: `&&` を `||` に、`return 1` を `return 0` に)を入れ、テストが通るようなら、その部分のテストは不備があると判断します。
+ミューテーションテストは、テストが「壊れたコードを見つけられるか」を確かめる手法です。コードに小さな変更(例: `&&` を `||` に、`return 1` を `return 0` に)を入れてもテストが通ってしまう場合、その部分のテストには不備があると判断します。
 
-mutsh は、対象のスクリプト(bash / fish)に小さな変更(mutant)を入れて、テスト(bats / ftest)が失敗するかを確かめます。失敗しなければ、そのテストは変更を検出できていない(survived)こととなります。
+mutsh は、対象のスクリプト(bash / fish)に小さな変更(mutant)を入れて、テスト(bats / ftest)が失敗するかを確かめます。失敗しなければ、その変更はテストで検出できていません(survived)。
 
 ## 導入
 
-要 Rust 1.90 以上。Linuxで動作確認。
-Windowsの場合、libc::kill などで動作不能。
+要 Rust 1.90 以上。動作確認は Linux のみ。
+Windows では libc::kill などを使うため動作しません。
 
 ```sh
 cargo install --git https://github.com/t4k44/mutsh.git --locked
@@ -23,7 +23,7 @@ cargo install --path . --locked
 mutsh completion fish > ~/.config/fish/completions/mutsh.fish    # 補完(任意)
 ```
 
-`cargo install ... --locked` は、`Cargo.lock` に書かれた版で依存を入れる。付けないと新しい版に解決され、動作を確かめた版と変わりうる(tree-sitter と文法クレートは、版で解析の結果が変わりうる)。
+`cargo install ... --locked` は、`Cargo.lock` に記録されたバージョンで依存関係をインストールします。付けないと新しいバージョンに解決され、動作確認したバージョンと変わる場合があります(tree-sitter と文法クレートは、バージョンで解析結果が変わりうるため)。
 
 実行には、テストランナー([`bats`](https://github.com/bats-core/bats-core)、または fish 用ランナー [`ftest`](https://github.com/t4k44/ftest))が必要。`--jq ops` には `jq`、構文チェックには `bash`(fish の対象なら `fish`)も必要。
 
@@ -90,7 +90,7 @@ nvim -q (mutsh report --quickfix | psub)    # fish
 
 ### 除外したい行(pragma)
 
-ミューテーションテストの対象外とするコードをコメントにて指定可能。
+ミューテーションテストの対象外とするコードをコメントで指定可能。
 
 ```sh
 set x (math a + 1)   # mutate: skip 境界は見ない    ← この行を除外
@@ -104,7 +104,13 @@ set x (math a + 1)   # mutate: skip 境界は見ない    ← この行を除外
 
 ### 終了コード
 
-`run`: 0 = 完了 / 1 = `--fail-under` 未満 / 2 = エラー(ベースラインが通らない、ファイルが無い、など)/ 130 = Ctrl-C で中断。そのほかのコマンド: 0 または 2。
+#### `run`:
+- 0 = 完了
+- 1 = `--fail-under` 未満
+- 2 = エラー(ベースラインが通らない、ファイルが無い、など)
+- 130 = Ctrl-C で中断
+
+その他のサブコマンドは、0 = 成功、2 = エラー。
 
 ## 結果と台帳
 
@@ -119,7 +125,7 @@ cargo test
 cargo fmt --check && cargo clippy --all-targets
 ```
 
-E2E と `run` の golden には、`bats`・`fish`・`jq` が必要(無ければ飛ばす)。
+E2E と `run` の golden(期待出力との比較)テストには、`bats`・`fish`・`jq` が必要(無ければ飛ばす)。
 
 作業の進め方・構成・設計上の決定は `AGENTS.md`、進捗状況は `docs/progress.md`、タスクは `docs/TODO.md`。
 

@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+  pull_request:
   workflow_dispatch:
 
 env:
@@ -21,7 +22,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: テストに要るコマンド(fish・jq・bats)
+      - name: テストで必要なコマンド(fish・jq・bats)
         run: |
           sudo apt-get update
           sudo apt-get install -y fish jq
