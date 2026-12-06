@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  # bats・fish・jq が無いときに E2E を飛ばして成功にせず、失敗にする(tests/common の missing())
+  MUTSH_REQUIRE_E2E: "1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: テストに要るコマンド(fish・jq・bats)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fish jq
+          git clone --depth 1 --branch v1.14.0 https://github.com/bats-core/bats-core.git /tmp/bats-core
+          sudo /tmp/bats-core/install.sh /usr/local
+          bats --version
+          fish --version
+          jq --version
+
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
