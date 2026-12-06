@@ -5,7 +5,7 @@
 ## 次にやる(F 段階)
 
 - [ ] **F2 日常で使う形への仕上げ**
-  - [ ] `README.md` の導入と使い方、Python 版からの移行手順を仕上げる(差し替え案は、この文書と同時に渡した `README.md`)。
+  - [x] `README.md` の導入と使い方、Python 版からの移行手順(実行例と移行手順を足した)。
   - [ ] `cargo install --path . --locked` で入れた `mutsh` で、`lifelog.sh` と ftest プロジェクトを一通り回す。
   - [ ] 補完の置き場所を確認する: `mutsh completion fish > ~/.config/fish/completions/mutsh.fish`。
   - [ ] ftest プロジェクトの `mutate.sh`(ラッパー)を `mutsh` に切り替える。
@@ -17,9 +17,7 @@
 
 ## 未決事項(ユーザーの判断が要る)
 
-- [ ] **`Cargo.lock` を `.gitignore` から外してコミットするか**。バイナリのクレートでは、`cargo install --locked` と再現性のために、コミットするのが通常。いまの `.gitignore` は無視している。
-- [ ] **`docs/TODO.md` をコミットするか**。いまの `.gitignore` は `docs/TODO.md` を無視している(このファイルもコミットされない)。ローカルの Claude Code だけで使うなら、このままでよい。別の環境からも見るなら、`.gitignore` から外す(または別の名前にする)。
-- [ ] **公開するか**(crates.io への `cargo publish`)。2026-12-05 時点で、crates.io に `mutsh` という名前は無かった。公開するなら、README・ライセンス・`Cargo.toml` の `repository` / `license` / `keywords` を整える。
+- [ ] **公開するか**(crates.io への `cargo publish`)。README が `ftest`(https://github.com/t4k44/ftest、現在は private)にリンクしているので、mutsh の確認が済んだら ftest を先に公開する。2026-12-05 時点で、crates.io に `mutsh` という名前は無かった。公開するなら、README・ライセンス・`Cargo.toml` の `repository` / `license` / `keywords` を整える。
 - [ ] **CI を置くか**。GitHub Actions で `cargo fmt --check` / `clippy` / `test`。E2E には bats・fish・jq の導入が要る。
 
 ## バックログ(いつでもよい。着手前にユーザーへ確認する)

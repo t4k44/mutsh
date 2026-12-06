@@ -1,35 +1,62 @@
 # mutsh
 
-bash / fish スクリプト用のミューテーションテスト。
+bash / fish スクリプト用のミューテーションテストランナー。
 
-対象のスクリプトに小さな変更(mutant)を入れて、テスト(bats / ftest)が失敗するかを確かめる。失敗しなければ、そのテストは変更を検出できていない(survived)。Python 版 `mutate` の Rust 版。
+対象のスクリプトに小さな変更(mutant)を入れて、テスト(bats / ftest)が失敗するかを確かめる。失敗しなければ、そのテストは変更を検出できていない(survived)。
 
 ## 導入
 
-Rust 1.90 以上が要る。
+要 Rust 1.90 以上。
 
 ```fish
+cargo install --git https://github.com/t4k44/mutsh.git --locked
+```
+
+```fish
+git clone https://github.com/t4k44/mutsh.git
 cargo install --path . --locked
 mutsh completion fish > ~/.config/fish/completions/mutsh.fish    # 補完(任意)
 ```
 
-実行には、テストランナー(`bats`、または fish 用の `ftest`)が要る。`--jq ops` には `jq` も要る。
+`cargo install ... --locked` は、`Cargo.lock` に書かれた版で依存を入れる。付けないと新しい版に解決され、動作を確かめた版と変わりうる(tree-sitter と文法クレートは、版で解析の結果が変わりうる)。
+
+実行には、テストランナー([`bats`](https://github.com/bats-core/bats-core)、または fish 用ランナー [`ftest`](https://github.com/t4k44/ftest))が要る。`--jq ops` には `jq`、構文チェックには `bash`(fish の対象なら `fish`)も必要。
 
 ## 使い方
 
 ```fish
-mutsh list lifelog.sh                                   # mutant を作るだけ(テストは回さない)
-mutsh run lifelog.sh tests/lifelog.bats                 # 回して、killed / survived を数える
+mutsh list lifelog.sh                                   # mutant を作成(テストは実行しない)
+mutsh run lifelog.sh tests/lifelog.bats                 # 実行し、killed / survived を数える
 mutsh run lifelog.sh tests/lifelog.bats --strings all --jq ops
 mutsh report                                            # 前回の結果を表示
 mutsh ignore 41e52fb74c --reason "等価: 境界は見ない"   # 生き残りを「等価」として台帳に記録
 ```
 
+### 実行例
+
+```fish
+mutsh run lifelog.sh tests/lifelog.bats
+```
+
+```
+ベースライン(変更なし)を確認中...
+baseline 2.2s / mutants 109 件を実行 (jobs=4, timeout=30s, abort=true, 引き継ぎ 0 件, stale 0 件)
+k=109 s=0 u=0 t=0 ██████████████████████████████ 109/109 31s
+mutants: 111  killed: 109  survived: 0  unviable: 0  timeout: 0  equivalent: 0  skipped: 2
+score: 100.0%   (32.7s, baseline 2.15s)
+mutant 1件あたり: 平均 1.1s / 中央値 1.06s / 最大 2.82s  (109 件, 計 120.0s)
+結果: /path/to/lifelog.sh/tests/mutate-results.json
+```
+
+- 進捗の `k` / `s` / `u` / `t` は、killed / survived / unviable / timeout の件数。
+- `引き継ぎ` は、`--rerun` や `--lines` で前回の結果から引き継いだ件数。`stale` は、前回の結果にあって今回は無くなった mutant(対象を書き換えて消えたもの)の件数。
+- `skipped` は、`# mutate: skip` の pragma で除外した件数。score には含まれない。
+
 ### run のオプション
 
 | オプション | 内容 |
 |---|---|
-| `-j, --jobs N` | 並列数(既定は CPU 数、最大 4) |
+| `-j, --jobs N` | 並列数(既定は CPU 数。ただし既定の上限は 4 で、指定すれば超えてもよい) |
 | `--timeout SEC` | 1 mutant の上限秒。0 なら `max(30, ベースライン × 10)` |
 | `--out PATH` | 結果 JSON(既定 `<root>/tests/mutate-results.json`) |
 | `--ledger PATH` | 等価台帳(既定 `<root>/tests/.mutate-ignore.json`) |
@@ -57,10 +84,14 @@ nvim -q (mutsh report --quickfix | psub)
 
 ### 除外したい行(pragma)
 
-```bash
-x=$(( a + 1 ))   # mutate: skip 境界は見ない     ← この行
-# mutate: skip 理由                              ← 次のコードの行(空行・コメントは飛ばす)
-# mutate: skip-start 一時的に除外 〜 # mutate: skip-end   ← 間の全行
+ミューテーションテストの対象外とするコードをコメントにて指定可能。
+
+```fish
+set x (math a + 1)   # mutate: skip 境界は見ない    ← この行を除外
+# mutate: skip 理由                                 ← 次行のコードを除外(空行・コメントは飛ばす)
+
+# mutate: skip-start 一時的に除外                   ← 除外開始
+# mutate: skip-end                                  ← 除外終了
 ```
 
 構文木の comment だけを見るので、文字列・here-doc・jq の中の `# mutate:` は pragma ではない。
@@ -73,22 +104,7 @@ x=$(( a + 1 ))   # mutate: skip 境界は見ない     ← この行
 
 - 結果 JSON: `tests/mutate-results.json`。`report` と `--rerun` が読む。
 - 等価台帳: `tests/.mutate-ignore.json`。`ignore` が書き、`run` が読む。台帳に載せた mutant は実行せず、score に含めない。
-- どちらも Python 版 `mutate` と同じ形。Python 版が書いたファイルを、そのまま使える。
-- mutant の ID(10 桁)は、対象のパスと、変更前後の行の内容から作る。行番号を含まないので、行がずれても同じ mutant を追える。
-
-## Python 版と意図的に違う点
-
-- **CRLF**: 元のまま保つ(行末の `\r` は改行の一部)。Python 版は読むときに LF へ変換する。
-- **空白**: `\x1c`〜`\x1f` は、Python の `strip()` では空白、こちらでは空白ではない。
-- **jq の数**: i64 に収まらない数と、ASCII 以外の数字は対象にしない(Python 版は任意精度で、Unicode の数字も数える)。
-- **root の外の対象**: Python 版は traceback、こちらはエラーメッセージ(終了コード 2)。
-- **`mutsh list | head`**: 読み手が先に閉じても、静かに終わる。
-- **テストの stdin** は閉じる(Python 版は端末を引き継いでいた)。出力が UTF-8 でなくても、置き換えて読む。
-- **Ctrl-C**: 実行中のテストを孫プロセスごと止めて、そこまでの結果を書き、終了コード 130。2 回目で即終了。
-- **対象がシンボリックリンク**のとき、リンクを外して書く(Python 版はリンク先を書き換える)。FIFO・ソケットは複製しない。
-- **`--lines`**: 不正な範囲(`0`、`5-3`、数字でないもの)はエラー。
-- **表示**: `report` の表は rich ではなく、素のテキスト(端末なら diff に色が付き、`NO_COLOR` で止まる)。
-- **構文チェック**(`bash -n` / `fish --no-execute`)には 30 秒の上限がある。
+- mutant の ID(10 桁)は、対象のパスと、変更前後の行の内容から作る。行番号を含まないので、行がずれても同じ mutant を追跡できる。
 
 ## 開発
 
@@ -97,6 +113,6 @@ cargo test
 cargo fmt --check; and cargo clippy --all-targets
 ```
 
-テストは Python 版の出力を正解(`tests/golden/`)にして照合している。E2E と `run` の golden には、`bats`・`fish`・`jq` が要る(無ければ飛ばす)。
+E2E と `run` の golden には、`bats`・`fish`・`jq` が必要(無ければ飛ばす)。
 
-作業の進め方・構成・設計上の決定は `AGENTS.md`、進み具合は `docs/progress.md`、これからやることは `docs/TODO.md`。
+作業の進め方・構成・設計上の決定は `AGENTS.md`、進捗状況は `docs/progress.md`、タスクは `docs/TODO.md`。

@@ -113,7 +113,7 @@ tools/compare_run.fish MUTATE_DIR TARGET TESTS [ARGS...]     # プロジェク�
 - 子プロセスの出力が閉じない(孫プロセスが出力を持ったまま残る)ときは、タイムアウトとして止める。
 - Ctrl-C のテストは `/proc` を読むので Linux 専用。
 - `tempfile` は本体でも使う(dev-dependency ではない)。
-- `.gitignore` に `Cargo.lock` が入っている。バイナリのクレートなので、通常はコミットする(`docs/TODO.md` の未決事項)。
+- `Cargo.lock` はコミットする(バイナリのクレートで、`cargo install --locked` に使う)。依存を上げたら、lock も一緒にコミットする。
 
 ## Python 版との関係
 
