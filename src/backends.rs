@@ -138,7 +138,15 @@ impl Runner {
     /// 最初の失敗でテストを止められるか。
     pub fn supports_abort(&self) -> bool {
         match self {
-            Runner::Bats => bats_help().contains("--abort"),
+            Runner::Bats => self.supports_abort_in(bats_help()),
+            Runner::Ftest { .. } => true,
+        }
+    }
+
+    /// `supports_abort` の本体。bats の `--help` の文字列を渡せる(テスト用)。
+    fn supports_abort_in(&self, bats_help: &str) -> bool {
+        match self {
+            Runner::Bats => bats_help.contains("--abort"),
             Runner::Ftest { .. } => true,
         }
     }
@@ -247,6 +255,13 @@ mod tests {
         let f = Runner::pick(RunnerChoice::Ftest, Path::new("tests"), dir.path());
         assert_eq!(f.command("tests", true, false), ["bin/ftest", "--abort", "tests"]);
         assert!(f.supports_abort());
+    }
+
+    #[test]
+    fn bats_supports_abort_only_when_help_mentions_it() {
+        assert!(Runner::Bats.supports_abort_in("  --abort  Stop after first failure"));
+        assert!(!Runner::Bats.supports_abort_in("  --timing  Add timing information"));
+        assert!(!Runner::Bats.supports_abort_in(""));
     }
 
     #[test]

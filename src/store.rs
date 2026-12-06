@@ -460,6 +460,14 @@ mod ledger_tests {
     }
 
     #[test]
+    fn an_unreadable_path_is_an_error_not_an_empty_result() {
+        let dir = tempfile::tempdir().unwrap();
+        // ディレクトリは、無いのではなく、読めない(NotFound ではない)
+        let e = load_results(dir.path()).unwrap_err();
+        assert!(format!("{e:#}").contains("を読めません"), "{e:#}");
+    }
+
+    #[test]
     fn add_to_ledger_creates_parents_appends_and_replaces_by_id() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("tests/.mutate-ignore.json"); // tests/ が無くても作る

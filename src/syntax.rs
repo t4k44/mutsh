@@ -502,6 +502,10 @@ mod tests {
             ("1 # c\n\"x\"", "..MMM.MMM".into()),                      // コメントのあとも読み続ける
             ("\"ab\\", "MMMM".into()),                                 // 末尾がバックスラッシュ(範囲外を読まない)
             ("\"\\(", "MMM".into()),                                   // 末尾が補間の開始
+            // 補間の外の括弧は、深さを数えない(数えると、空のスタックに unwrap して落ちる)
+            ("(1)", "...".into()),
+            ("map(.a)", ".......".into()),
+            (")", ".".into()),
         ];
         for (prog, want) in cases {
             assert_eq!(&mask_of(prog), want, "{prog}");

@@ -185,8 +185,12 @@ pub fn jq_compile_ok(program: &str, variables: &[String], cancel: Option<&Atomic
 
 /// PATH から実行ファイルを探す。
 pub fn which(name: &str) -> Option<PathBuf> {
-    let paths = std::env::var_os("PATH")?;
-    std::env::split_paths(&paths)
+    which_in(name, &std::env::var_os("PATH")?)
+}
+
+/// `which` の本体。探す場所(PATH の形式)を渡せる(テスト用)。
+fn which_in(name: &str, paths: &std::ffi::OsStr) -> Option<PathBuf> {
+    std::env::split_paths(paths)
         .map(|d| d.join(name))
         .find(|c| fs::metadata(c).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0))
 }
@@ -412,6 +416,25 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("plain"), "").unwrap(); // 実行権限がない
         assert!(std::env::split_paths(&std::env::var_os("PATH").unwrap()).all(|d| d != dir.path()));
+    }
+
+    #[test]
+    fn which_in_needs_a_regular_file_with_an_execute_bit() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path();
+        let make = |name: &str, mode: u32| {
+            let f = p.join(name);
+            fs::write(&f, "").unwrap();
+            fs::set_permissions(&f, fs::Permissions::from_mode(mode)).unwrap();
+        };
+        make("exe", 0o755);
+        make("plain", 0o644); // 実行権限がない
+        fs::create_dir(p.join("adir")).unwrap(); // ディレクトリは、実行ビットがあっても対象外
+        let paths = std::env::join_paths([p]).unwrap();
+        assert_eq!(which_in("exe", &paths), Some(p.join("exe")));
+        assert_eq!(which_in("plain", &paths), None);
+        assert_eq!(which_in("adir", &paths), None);
+        assert_eq!(which_in("none", &paths), None);
     }
 
     #[test]
@@ -745,10 +768,17 @@ mod tests {
             Status::Survived
         );
         let mut bad = mutant("bad", plus, plus + 1, "");
-        bad.jq = Some(prog);
+        bad.jq = Some(prog.clone());
         assert_eq!(
             run_mutant(&c, &bad, &ws.dirs[0], &cancel).unwrap().unwrap().status,
             Status::Unviable
+        );
+        // 変異で短くなる(`.a +` → `1 +`)と、jq に渡す範囲も縮む。計算が違うと、後ろの `'` まで渡して構文エラーになる
+        let mut shorter = mutant("shorter", text.find(".a").unwrap(), plus + 1, "1 +");
+        shorter.jq = Some(prog);
+        assert_eq!(
+            run_mutant(&c, &shorter, &ws.dirs[0], &cancel).unwrap().unwrap().status,
+            Status::Survived
         );
     }
 
