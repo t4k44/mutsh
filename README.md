@@ -1,18 +1,23 @@
 # mutsh
 
+[![ci](https://github.com/t4k44/mutsh/actions/workflows/ci.yml/badge.svg)](https://github.com/t4k44/mutsh/actions/workflows/ci.yml)
+
 bash / fish スクリプト用のミューテーションテストランナー。
 
-対象のスクリプトに小さな変更(mutant)を入れて、テスト(bats / ftest)が失敗するかを確かめる。失敗しなければ、そのテストは変更を検出できていない(survived)。
+ミューテーションテストは、テストが「壊れたコードを見つけられるか」を確かめる手法です。コードに小さな変更(例: `&&` を `||` に、`return 1` を `return 0` に)を入れ、テストが通るようなら、その部分のテストは不備があると判断します。
+
+mutsh は、対象のスクリプト(bash / fish)に小さな変更(mutant)を入れて、テスト(bats / ftest)が失敗するかを確かめます。失敗しなければ、そのテストは変更を検出できていない(survived)こととなります。
 
 ## 導入
 
-要 Rust 1.90 以上。
+要 Rust 1.90 以上。Linuxで動作確認。
+Windowsの場合、libc::kill などで動作不能。
 
-```fish
+```sh
 cargo install --git https://github.com/t4k44/mutsh.git --locked
 ```
 
-```fish
+```sh
 git clone https://github.com/t4k44/mutsh.git
 cargo install --path . --locked
 mutsh completion fish > ~/.config/fish/completions/mutsh.fish    # 補完(任意)
@@ -20,11 +25,11 @@ mutsh completion fish > ~/.config/fish/completions/mutsh.fish    # 補完(任意
 
 `cargo install ... --locked` は、`Cargo.lock` に書かれた版で依存を入れる。付けないと新しい版に解決され、動作を確かめた版と変わりうる(tree-sitter と文法クレートは、版で解析の結果が変わりうる)。
 
-実行には、テストランナー([`bats`](https://github.com/bats-core/bats-core)、または fish 用ランナー [`ftest`](https://github.com/t4k44/ftest))が要る。`--jq ops` には `jq`、構文チェックには `bash`(fish の対象なら `fish`)も必要。
+実行には、テストランナー([`bats`](https://github.com/bats-core/bats-core)、または fish 用ランナー [`ftest`](https://github.com/t4k44/ftest))が必要。`--jq ops` には `jq`、構文チェックには `bash`(fish の対象なら `fish`)も必要。
 
 ## 使い方
 
-```fish
+```sh
 mutsh list lifelog.sh                                   # mutant を作成(テストは実行しない)
 mutsh run lifelog.sh tests/lifelog.bats                 # 実行し、killed / survived を数える
 mutsh run lifelog.sh tests/lifelog.bats --strings all --jq ops
@@ -34,11 +39,11 @@ mutsh ignore 41e52fb74c --reason "等価: 境界は見ない"   # 生き残り�
 
 ### 実行例
 
-```fish
+```sh
 mutsh run lifelog.sh tests/lifelog.bats
 ```
 
-```
+```sh
 ベースライン(変更なし)を確認中...
 baseline 2.2s / mutants 109 件を実行 (jobs=4, timeout=30s, abort=true, 引き継ぎ 0 件, stale 0 件)
 k=109 s=0 u=0 t=0 ██████████████████████████████ 109/109 31s
@@ -78,15 +83,16 @@ mutant 1件あたり: 平均 1.1s / 中央値 1.06s / 最大 2.82s  (109 件, �
 
 `mutsh report [FILE] [--root DIR] [--quickfix] [--slowest N]`。`--quickfix` は neovim 用で、生き残りを `file:line:col: ...` の形で出す。
 
-```fish
-nvim -q (mutsh report --quickfix | psub)
+```sh
+nvim -q <(mutsh report --quickfix)          # bash
+nvim -q (mutsh report --quickfix | psub)    # fish
 ```
 
 ### 除外したい行(pragma)
 
 ミューテーションテストの対象外とするコードをコメントにて指定可能。
 
-```fish
+```sh
 set x (math a + 1)   # mutate: skip 境界は見ない    ← この行を除外
 # mutate: skip 理由                                 ← 次行のコードを除外(空行・コメントは飛ばす)
 
@@ -108,11 +114,15 @@ set x (math a + 1)   # mutate: skip 境界は見ない    ← この行を除外
 
 ## 開発
 
-```fish
+```sh
 cargo test
-cargo fmt --check; and cargo clippy --all-targets
+cargo fmt --check && cargo clippy --all-targets
 ```
 
 E2E と `run` の golden には、`bats`・`fish`・`jq` が必要(無ければ飛ばす)。
 
 作業の進め方・構成・設計上の決定は `AGENTS.md`、進捗状況は `docs/progress.md`、タスクは `docs/TODO.md`。
+
+## ライセンス
+
+MIT(`LICENSE.md`)。

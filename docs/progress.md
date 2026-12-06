@@ -1,8 +1,8 @@
 # 進捗状況
 
-最終更新: 2026-12-06 / 対象バージョン: 0.1.0
+最終更新: 2026-12-06 / 対象バージョン: 0.1.1
 
-Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A〜F の 6 段階で、A〜E と F1 が完了。これからやることは `docs/TODO.md`。
+Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A〜F の 6 段階で、すべて完了。2026-12-06 に GitHub で公開した(v0.1.1)。これからやることは `docs/TODO.md`。
 
 | 段階 | 内容 | 状態 | 確かめたこと |
 |---|---|---|---|
@@ -11,11 +11,12 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 | C | 変異の生成と `list` | 完了 | 13 入力 × 7 オプションで全項目が一致。`list` の表示もバイト一致 |
 | D | 実行と判定(`run`) | 完了 | 6 組み合わせで mutant ごとの status が一致 |
 | E | 台帳・再開・出力(`ignore` / `--rerun` / `--lines` / `report`) | 完了 | Python 版の結果 JSON・台帳・quickfix と互換 |
-| F | 突き合わせ・仕上げ | 進行中(F1 完了、F2・F3 未着手) | F1: Python 版 157 件との対応表を作り、足りない形を corpus と 3 件のテストで補った(下の「F1」) |
+| F | 突き合わせ・仕上げ | 完了 | F1: Python 版 157 件との対応表を作り、足りない形を補った。F2: `cargo install` した `mutsh` で実プロジェクトを通した。F3: Python 版を廃止 |
+| G | 公開 | 完了 | 2026-12-06 に GitHub で公開、タグ v0.1.1(下の「G: 公開」) |
 
 ## 現在の数字
 
-- テスト 154 件(単体 111、`tests/cli.rs` 16、`tests/run_e2e.rs` 19、`tests/report_golden.rs` 4、golden の analysis / mutants / list / run が各 1)。すべて通る。
+- テスト 157 件(単体 114、`tests/cli.rs` 16、`tests/run_e2e.rs` 19、`tests/report_golden.rs` 4、golden の analysis / mutants / list / run が各 1)。すべて通る。
 - `cargo fmt --check`、`cargo clippy --all-targets` も通る(警告 0)。
 - コードは `src/` 約 4,800 行、`tests/` 約 1,150 行。
 - 実行時間(サンドボックス、release、`--jobs 2`): `run` は tiny で Python 1.65s / Rust 1.21s、jqdemo で 1.43s / 0.97s。`list ftest.fish` は 0.24s / 0.01s。テストの実行が大半なので、`run` の差は小さい。
@@ -53,10 +54,51 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 - `report`: 件数・score・時間・生き残りの diff、`--quickfix`、`--slowest`。`run` の最後の表示は `report` と同じ。
 
 ### F1: Python 版のテストとの突き合わせ
-- `uv run pytest --collect-only -q` で 157 件(TODO の 155 件は誤り。jqdemo のモードが 5 つ)。Rust 側の単体テスト・E2E・golden の入力と対応づけ、`docs/python-test-mapping.md` にまとめた。結果は、対応済み 143 / 追加しない 10(理由を表に記載)/ 不要 4(Python 固有)。
+- `uv run pytest --collect-only -q` で 157 件(TODO の 155 件は誤り。jqdemo のモードが 5 つ)。Rust 側の単体テスト・E2E・golden の入力と、1 件ずつ対応づけた。結果は、対応済み 143 / 追加しない 10(bats との共通経路、定数でテストしにくいもの、など。理由を確認した)/ 不要 4(Python 固有)。対応表は、Python 版が非公開なので、リポジトリには残していない。
 - corpus に `jq_strings_edge.sh`(jq プログラムの検出 19 行、文字列の種類 6 行)と `pragma_fish.fish` を足し、Python 版と照合した。差は無く、golden は新しい入力の分だけが増えた(`>& 2`、連結、`>out.txt`、fish の関数内 pragma を含む)。
 - テストを 3 件足した: `slow_tests` が結果に入ること(E2E)、`--rerun` でテストを足すと生き残りが検出されること(E2E)、`timing_stats` の丸め(store)。
 - Python 版との差は見つからなかった。疑っていた `find_all` の重なりと `>& 2` の扱いも、Rust 側は Python 版と同じだった。
+
+### F2: 日常で使う形への仕上げ
+- README に実行例と導入(`cargo install --git ... --locked`)を足した。
+- `cargo install` で入れた `mutsh` で、`lifelog.sh`(109 件、score 100.0%)と ftest プロジェクト(75 件、score 100.0%)を通した。ftest プロジェクトの `mutate.sh` は `mutsh` に切り替えた。
+- fish の補完は `mutsh completion fish > ~/.config/fish/completions/mutsh.fish`。
+
+### F3: Python 版の廃止
+- Python 版は(非公開のまま)廃止した。`tests/golden/` は、廃止時点の Python 版の出力で、固定として扱う。
+- `AGENTS.md` と `README.md` から、Python 版に関する記述を外した。
+
+### 公開と CI(決定)
+- crates.io への公開は当面考えない。GitHub で公開する(`cargo install --git ... --locked`)。
+- ftest(https://github.com/t4k44/ftest)は、先に公開した(README が fish 用ランナーとしてリンクしているため)。
+- `Cargo.toml` に `license`(MIT)・`repository`・`keywords`・`categories` を足した。
+- CI(GitHub Actions)は設置・稼働済み。`cargo fmt --check` / `clippy -D warnings` / `test --locked`。fish・jq・bats(1.14.0)を入れ、`MUTSH_REQUIRE_E2E` で E2E を飛ばさない。
+
+### G: 公開
+- GitHub で公開した(https://github.com/t4k44/mutsh)。バージョンは 0.1.1 で、タグ `v0.1.1` を push した。入れ方は `cargo install --git https://github.com/t4k44/mutsh.git --locked`(`--tag v0.1.1` で版を固定できる)。
+- 公開前の確認として、個人のパス・トークン・個人メモ(`docs/memo.md`)が、ソースと履歴に入っていないことを見た。
+- README に、CI のバッジとミューテーションテストの説明を足した。
+- 公開後の予定: `--runner fishtape`(`docs/TODO.md` のバックログ)。
+
+### Rust 側のミューテーションテスト(cargo-mutants)
+- `cargo mutants -f src/FILE.rs -j 2 --timeout 8 -- --lib`(単体テストだけ)。メモリは `systemd-run --user --scope -p MemoryMax=6G` で制限した。
+
+| ファイル | mutants | caught | unviable | timeout | missed |
+|---|---|---|---|---|---|
+| plan.rs | 23 | 21 | 2 | 0 | 0 |
+| report.rs | 27 | 24 | 3 | 0 | 0 |
+| mutants.rs | 110 | 101 | 5 | 3 | 1 |
+| syntax.rs | 148 | 122 | 10 | 13 | 3 |
+| store.rs | 43 | 35 | 8 | 0 | 0 |
+| backends.rs | 48 | 40 | 4 | 0 | 4 |
+| exec.rs | 52 | 41 | 7 | 2 | 2 |
+
+- 最初の結果から、単体テストを 4 件足した(`store` の読めないパス、`syntax` の補間の外の括弧、`backends` の `supports_abort`、`exec` の `which` と jq の範囲)。
+- 残った missed 10 件の内訳:
+  - `--lib` では見えないが、全部のテストなら捕まる(確認済み): `mutants.rs:99`(Display)、`backends.rs` の `bats_help` ×2 と `parse_timing`、`syntax.rs:134`。
+  - 等価: `syntax.rs:203`(`idx` は常に 1 以上)、`syntax.rs:185`(raw_string は常に引用符を 2 つ含む。可能性が高い)、`exec.rs:77:70`(`unwrap_or(-1)` には届かない)。
+  - テストしにくい: `exec.rs:311`(構文チェックは数ミリ秒で終わり、中断を挟めない)、`backends.rs` の `supports_abort`(外側。今の bats では `true` で正しい)。
+- timeout は、位置が進まなくなって固まる mutant(hang で検出できている)。
 
 ## Python 版側の変更
 
@@ -74,6 +116,6 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 
 - `compare_analysis.fish` が、両方の実行が失敗したときに「same」と出していた → 終了コードを見て、`ERROR` / `MISSING` と出すように修正。
 - Ctrl-C のテストで、別のプロセスの引数に数字が含まれて誤検出した → 引数の完全一致で探すように修正。
-- ユーザー環境で、古いバイナリのまま動かしてテストが部分的に落ちた → 先に `cargo build --release` する(`AGENTS.md` のルール 8)。
+- ユーザー環境で、古いバイナリのまま動かしてテストが部分的に落ちた → 先に `cargo build --release` する(`AGENTS.md` のルール 6)。
 - Edition 2024 で `gen` が予約語だった → フィールド名を `generate` などに変更。
 - `tree-sitter` 0.27 が Rust 1.90 を要求 → `rust-version = "1.90"`。

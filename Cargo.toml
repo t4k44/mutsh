@@ -3,8 +3,13 @@ name = "mutsh"
 version = "0.1.1"
 edition = "2024"
 rust-version = "1.90"
+publish = false
 description = "bash / fish スクリプト用ミューテーションテスト"
 readme = "README.md"
+license = "MIT"
+repository = "https://github.com/t4k44/mutsh"
+keywords = ["mutation-testing", "bash", "fish", "bats", "shell"]
+categories = ["development-tools::testing", "command-line-utilities"]
 
 [dependencies]
 anyhow = "1"
