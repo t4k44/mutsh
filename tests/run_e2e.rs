@@ -594,3 +594,91 @@ fn report_without_results_exits_2() {
     assert_eq!(o.status.code(), Some(2));
     assert!(err(&o).contains("r.json"), "{}", err(&o));
 }
+// ---- F1: Python 版の test_cli.py から移した 2 件(`tests/run_e2e.rs` の末尾に足す)
+
+/// bats が `--timing` に対応しているか(古い bats には無い)。
+fn bats_has_timing() -> bool {
+    Command::new("bats")
+        .arg("--help")
+        .output()
+        .map(|o| {
+            String::from_utf8_lossy(&o.stdout).contains("--timing")
+                || String::from_utf8_lossy(&o.stderr).contains("--timing")
+        })
+        .unwrap_or(false)
+}
+
+#[test]
+fn slow_tests_come_from_the_baseline_timing_slowest_first() {
+    if missing(&["bats"]) {
+        return;
+    }
+    if !bats_has_timing() {
+        eprintln!("skip: bats が --timing に対応していません");
+        return;
+    }
+    let work = tiny();
+    run_tiny(work.path(), &[]);
+    let r = results_of(work.path());
+
+    // ベースラインの `bats --timing` から、テストごとの時間が結果に残る(遅い順、tiny.bats の 3 件)
+    let slow = r["slow_tests"].as_array().unwrap();
+    let ms: Vec<u64> = slow.iter().map(|t| t["ms"].as_u64().unwrap()).collect();
+    let mut desc = ms.clone();
+    desc.sort_by(|a, b| b.cmp(a));
+    assert_eq!(ms, desc, "遅い順になっていません: {slow:?}");
+    let mut names: Vec<&str> = slow.iter().map(|t| t["name"].as_str().unwrap()).collect();
+    names.sort();
+    let mut want = [
+        "名前を渡すと挨拶する",
+        "名前なしは使い方を出して終了コード2",
+        "第2引数があれば extra を出す",
+    ];
+    want.sort();
+    assert_eq!(names, want, "{slow:?}");
+
+    // mutant 1 件あたりの時間(テストを回した 9 件)
+    let t = &r["timing"];
+    let f = |k: &str| t[k].as_f64().unwrap();
+    assert_eq!(t["count"].as_u64(), Some(9));
+    assert!(
+        f("avg_sec") > 0.0 && f("median_sec") > 0.0 && f("median_sec") <= f("max_sec"),
+        "{t}"
+    );
+}
+
+#[test]
+fn rerun_picks_up_tests_added_after_the_previous_run() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny();
+    run_tiny(work.path(), &[]);
+    let before = survivors(&results_of(work.path()));
+    assert_eq!(before.len(), 3, "前提: 最初は 3 件が生き残る");
+
+    // count を確かめるテストを足す。これで、生き残っていた mutant を検出できるようになる
+    let bats = work.path().join("tiny.bats");
+    let mut text = fs::read_to_string(&bats).unwrap();
+    text.push_str(
+        r#"
+@test "count を出す" {
+  run bash "$BATS_TEST_DIRNAME/tiny.sh" w
+  [ "${lines[1]}" = "count=2" ]
+}
+"#,
+    );
+    fs::write(&bats, text).unwrap();
+
+    let o = run_tiny(work.path(), &["--rerun"]);
+    assert!(
+        err(&o).contains("mutants 3 件を実行") && err(&o).contains("引き継ぎ 6 件"),
+        "{}",
+        err(&o)
+    ); // 回すのは前回の survived の 3 件だけ
+    let after = survivors(&results_of(work.path()));
+    assert!(
+        after.is_empty(),
+        "新しいテストで検出できるはず。まだ生き残り: {after:?}"
+    );
+}

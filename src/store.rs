@@ -328,6 +328,21 @@ mod tests {
     }
 
     #[test]
+    fn timing_stats_rounds_total_to_one_digit_and_the_others_to_two() {
+        use Status::Killed;
+        let t = timing_stats(&[
+            rec("a", 1, 1, "op", Killed, 1.2345),
+            rec("b", 2, 1, "op", Killed, 2.3456),
+            rec("c", 3, 1, "op", Killed, 3.4567),
+        ]);
+        // 合計 7.0368 → 1 桁、平均 2.3456 / 中央値 2.3456 / 最大 3.4567 → 2 桁(Python 版と同じ)
+        assert_eq!(
+            (t.count, t.total_sec, t.avg_sec, t.median_sec, t.max_sec),
+            (3, 7.0, 2.35, 2.35, 3.46)
+        );
+    }
+
+    #[test]
     fn round_to_rounds_half_away_from_zero_at_the_given_digit() {
         assert_eq!(
             (
