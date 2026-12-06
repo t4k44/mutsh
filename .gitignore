@@ -89,4 +89,7 @@ docs/memo.md
 # repomix output file
 mutsh.md
 mutsh.tests.md
+mutsh.docs.md
+
+# mutation test
 mutants.out*
