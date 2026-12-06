@@ -15,7 +15,7 @@ bash / fish スクリプト用のミューテーションテストツール(Rust
 - 対象のスクリプトに小さな変更(mutant)を入れ、テスト(bats / ftest)が失敗するかを見る。失敗しなければ、そのテストは変更を検出できていない(survived)。
 - 変更の種類(演算子など)は、コードではなく `rules/*.json` のデータで持つ。
 - バージョン 0.1.1。移行計画の A〜E 段階が完了していて、Python 版の `list` / `run` / `report` / `ignore` に相当する機能がそろっている。
-- 次は `docs/TODO.md` の F(Python 版のテストとの突き合わせ、仕上げ)。
+- F1(Python 版のテストとの突き合わせ)は完了。次は `docs/TODO.md` の F2(日常で使う形への仕上げ)と F3(Python 版の廃止)。
 
 ## 作業のルール
 
@@ -100,6 +100,7 @@ tools/compare_run.fish MUTATE_DIR TARGET TESTS [ARGS...]     # プロジェク�
 | E2E | `tests/run_e2e.rs`、`tests/cli.rs` | 終了コード、結果 JSON、台帳・再開・行範囲、Ctrl-C など |
 
 - 入力は `tests/fixtures/corpus/`(解析・mutant・list)と `tests/fixtures/run/`(run)。正解は `tests/golden/`。
+- Python 版のテスト 157 件との対応は `docs/python-test-mapping.md`。Python 版を廃止する前に、足りない形が見つかったら corpus に足して照合する(`tools/compare_*.fish` → `tools/regen_golden.fish`、golden は新しい入力の分だけが増えること)。
 - golden の作り方は `tools/regen_golden.fish`。組み合わせは `tests/golden/list/cases.txt` と `tests/golden/run/cases.txt`。
 - **bats・fish・jq が PATH に無いと、E2E と golden(run)は「skip:」と出して成功扱いになる**。全部走ったかは `-- --nocapture` で確認する。
 

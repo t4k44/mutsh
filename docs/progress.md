@@ -1,8 +1,8 @@
 # 進捗状況
 
-最終更新: 2026-12-05 / 対象バージョン: 0.1.0
+最終更新: 2026-12-06 / 対象バージョン: 0.1.0
 
-Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A〜F の 6 段階で、A〜E が完了。これからやることは `docs/TODO.md`。
+Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A〜F の 6 段階で、A〜E と F1 が完了。これからやることは `docs/TODO.md`。
 
 | 段階 | 内容 | 状態 | 確かめたこと |
 |---|---|---|---|
@@ -11,11 +11,11 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 | C | 変異の生成と `list` | 完了 | 13 入力 × 7 オプションで全項目が一致。`list` の表示もバイト一致 |
 | D | 実行と判定(`run`) | 完了 | 6 組み合わせで mutant ごとの status が一致 |
 | E | 台帳・再開・出力(`ignore` / `--rerun` / `--lines` / `report`) | 完了 | Python 版の結果 JSON・台帳・quickfix と互換 |
-| F | 突き合わせ・仕上げ | 未着手 | — |
+| F | 突き合わせ・仕上げ | 進行中(F1 完了、F2・F3 未着手) | F1: Python 版 157 件との対応表を作り、足りない形を corpus と 3 件のテストで補った(下の「F1」) |
 
 ## 現在の数字
 
-- テスト 151 件(単体 110、`tests/cli.rs` 16、`tests/run_e2e.rs` 17、`tests/report_golden.rs` 4、golden の analysis / mutants / list / run が各 1)。すべて通る。
+- テスト 154 件(単体 111、`tests/cli.rs` 16、`tests/run_e2e.rs` 19、`tests/report_golden.rs` 4、golden の analysis / mutants / list / run が各 1)。すべて通る。
 - `cargo fmt --check`、`cargo clippy --all-targets` も通る(警告 0)。
 - コードは `src/` 約 4,800 行、`tests/` 約 1,150 行。
 - 実行時間(サンドボックス、release、`--jobs 2`): `run` は tiny で Python 1.65s / Rust 1.21s、jqdemo で 1.43s / 0.97s。`list ftest.fish` は 0.24s / 0.01s。テストの実行が大半なので、`run` の差は小さい。
@@ -51,6 +51,12 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 - `plan.rs`: 台帳 > pragma > 前回の結果の引き継ぎ > 実行 の優先順位。`--rerun`(killed / timeout / unviable を引き継ぎ、survived と新規だけ回す)、`--lines`。
 - 台帳と結果 JSON は Python 版と同じ形のまま。Python 版が書いたものを、同じバイト列で書き戻せる。
 - `report`: 件数・score・時間・生き残りの diff、`--quickfix`、`--slowest`。`run` の最後の表示は `report` と同じ。
+
+### F1: Python 版のテストとの突き合わせ
+- `uv run pytest --collect-only -q` で 157 件(TODO の 155 件は誤り。jqdemo のモードが 5 つ)。Rust 側の単体テスト・E2E・golden の入力と対応づけ、`docs/python-test-mapping.md` にまとめた。結果は、対応済み 143 / 追加しない 10(理由を表に記載)/ 不要 4(Python 固有)。
+- corpus に `jq_strings_edge.sh`(jq プログラムの検出 19 行、文字列の種類 6 行)と `pragma_fish.fish` を足し、Python 版と照合した。差は無く、golden は新しい入力の分だけが増えた(`>& 2`、連結、`>out.txt`、fish の関数内 pragma を含む)。
+- テストを 3 件足した: `slow_tests` が結果に入ること(E2E)、`--rerun` でテストを足すと生き残りが検出されること(E2E)、`timing_stats` の丸め(store)。
+- Python 版との差は見つからなかった。疑っていた `find_all` の重なりと `>& 2` の扱いも、Rust 側は Python 版と同じだった。
 
 ## Python 版側の変更
 
