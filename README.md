@@ -1,6 +1,9 @@
 # mutsh
 
-[![ci](https://github.com/t4k44/mutsh/actions/workflows/ci.yml/badge.svg)](https://github.com/t4k44/mutsh/actions/workflows/ci.yml)
+[![MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![tests](https://github.com/t4k44/mutsh/actions/workflows/ci.yml/badge.svg)](https://github.com/t4k44/mutsh/actions/workflows/ci.yml)
+![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/t4k44/mutsh/main/badges/coverage.json)
+![mutation](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/t4k44/mutsh/main/badges/mutation.json)
 
 bash / fish スクリプト用のミューテーションテストランナー。
 
