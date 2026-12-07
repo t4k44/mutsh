@@ -1,6 +1,6 @@
 # TODO
 
-最終更新: 2026-12-06。完了した項目は `docs/progress.md` に移す。
+最終更新: 2026-12-07。完了した項目は `docs/progress.md` に移す。
 
 ## 次にやる
 
@@ -17,6 +17,8 @@
 - [ ] `report` の JSON 出力(`--json`)。他のツールから読むため。
 - [ ] 公開後: `--runner fishtape` を足す(fishtape: jorgebucaran/fishtape)。bats / ftest と同じく、起動コマンドと「生き残り」の判定(終了コードと集計)を `backends.rs` に足す。fishtape の出力形式を確かめてから決める。
 - [ ] `mutation-testing` スキル(ユーザーの Claude 用スキル)に、`mutsh` を追記する。
+- [ ] README に、ミューテーションテストの数字の見方を書く(timeout は検出扱い。検出扱いにしないと 96.1%。既知の missed は `exec.rs:311` の 1 件で、構文チェック中に中断されたときだけ通る分岐)。
+- [ ] coverage / mutation バッジの更新を、リリース手順か CI に入れる。今は `scripts/badges.fish` を手で回して、`badges/*.json` をコミットしている(全体で 20 分以上かかる)。
 
 ## 参考(決まっていること)
 

@@ -266,3 +266,21 @@ fn broken_rules_exit_2_and_name_the_problem() {
     assert_eq!(o.status.code(), Some(2));
     assert!(err(&o).contains("none.json"));
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn list_exits_2_when_stdout_cannot_be_written() {
+    // BrokenPipe 以外の書き込み失敗(/dev/full の ENOSPC)は、握りつぶさずに終了コード 2
+    let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), "x.sh", "a && b\n");
+    let full = fs::OpenOptions::new().write(true).open("/dev/full").unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_mutsh"))
+        .args(["list", "x.sh"])
+        .current_dir(dir.path())
+        .stdout(full)
+        .stderr(Stdio::piped())
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(2));
+    assert!(err(&o).starts_with("error: "), "{}", err(&o));
+}

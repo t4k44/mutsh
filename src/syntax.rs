@@ -182,13 +182,12 @@ pub fn analyze(text: &str, rules: &Rules) -> Result<Analysis> {
             continue;
         }
         let (prog, variables) = find_jq_program(*n, text, rules);
-        if let Some(p) = prog.filter(|p| p.end_byte() >= p.start_byte() + 2) {
-            programs.push(JqProgram {
-                start: p.start_byte() + 1,
-                end: p.end_byte() - 1,
-                variables,
-            });
-            program_keys.insert((p.start_byte(), p.end_byte()));
+        if let Some(p) = prog {
+            let (start, end) = (p.start_byte() + 1, p.end_byte().saturating_sub(1));
+            if end >= start {
+                programs.push(JqProgram { start, end, variables });
+                program_keys.insert((p.start_byte(), p.end_byte()));
+            }
         }
     }
 
@@ -200,7 +199,7 @@ pub fn analyze(text: &str, rules: &Rules) -> Result<Analysis> {
                 let kids = children(*n);
                 for (idx, c) in kids.iter().enumerate().filter(|(_, c)| c.kind() == "string_content") {
                     // string の先頭は常に `"` なので、idx は 1 以上
-                    let after_var = idx > 0 && kids[idx - 1].kind() == "simple_expansion";
+                    let after_var = idx.checked_sub(1).is_some_and(|i| kids[i].kind() == "simple_expansion");
                     fragments.push(Fragment {
                         start: c.start_byte(),
                         end: c.end_byte(),
@@ -535,5 +534,14 @@ mod tests {
         // バックスラッシュの直後が多バイト文字でも、文字列の中なら全部コード扱いにならない
         let (mask, _) = jq_scan(r#""\あ" + 1"#);
         assert!(mask[..mask.len() - 4].iter().all(|&m| m) && mask[mask.len() - 3..].iter().all(|&m| !m));
+    }
+
+    #[test]
+    fn an_empty_jq_program_is_kept_with_an_empty_range() {
+        // `jq '' f`: 引用符だけのプログラム。範囲は空だが、捨てない
+        let a = bash("jq '' f\n");
+        assert_eq!(a.jq_programs.len(), 1);
+        let p = &a.jq_programs[0];
+        assert_eq!((p.start, p.end), (4, 4)); // `jq ` の次の `'` が 3、その中身は 4..4
     }
 }

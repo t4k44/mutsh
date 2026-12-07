@@ -682,3 +682,170 @@ fn rerun_picks_up_tests_added_after_the_previous_run() {
         "新しいテストで検出できるはず。まだ生き残り: {after:?}"
     );
 }
+
+fn bats_has_abort() -> bool {
+    Command::new("bats")
+        .arg("--help")
+        .output()
+        .map(|o| {
+            String::from_utf8_lossy(&o.stdout).contains("--abort")
+                || String::from_utf8_lossy(&o.stderr).contains("--abort")
+        })
+        .unwrap_or(false)
+}
+
+fn timeout_secs(stderr: &str) -> f64 {
+    let rest = stderr.split("timeout=").nth(1).expect("timeout= がありません");
+    rest.split('s').next().unwrap().parse().unwrap()
+}
+
+#[test]
+fn run_header_shows_the_effective_abort_and_timeout() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny();
+    // 明示した --timeout は、そのまま使う(`>` を `<` にすると 30 秒になる)
+    let o = run_tiny(work.path(), &["--first-only", "--timeout", "45"]);
+    assert!(err(&o).contains("timeout=45s"), "{}", err(&o));
+    assert!(err(&o).contains(&format!("abort={}", bats_has_abort())), "{}", err(&o));
+    // 既定は、ベースラインが速ければ下限の 30 秒
+    let o = run_tiny(work.path(), &["--first-only"]);
+    assert!(err(&o).contains("timeout=30s"), "{}", err(&o));
+    // --no-abort なら abort は使わない
+    let o = run_tiny(work.path(), &["--first-only", "--no-abort"]);
+    assert!(err(&o).contains("abort=false"), "{}", err(&o));
+}
+
+#[test]
+fn default_timeout_is_ten_times_a_slow_baseline() {
+    if missing(&["bats"]) {
+        return;
+    }
+    // 全 mutant を skip にして、ベースラインだけを回す(遅いテストを mutant の数だけ繰り返さない)
+    let work = tempfile::tempdir().unwrap();
+    fs::write(
+        work.path().join("x.sh"),
+        "#!/usr/bin/env bash\n[[ -n \"$1\" ]] && echo hi   # mutate: skip\n",
+    )
+    .unwrap();
+    fs::write(work.path().join("x.bats"), "@test \"slow\" {\n  sleep 3.5\n}\n").unwrap();
+    let o = mutsh_in(work.path(), &["run", "x.sh", "x.bats", "--out", "r.json"]);
+    assert!(o.status.success(), "{}", err(&o));
+    // base * 10 は 35 秒以上。`+ 10` や `/ 10` にすると、下限の 30 秒になる
+    let t = timeout_secs(&err(&o));
+    assert!(t >= 35.0, "timeout={t}\n{}", err(&o));
+}
+
+#[test]
+fn fail_under_passes_when_the_score_equals_the_minimum() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny(); // score 66.7
+    run_tiny(work.path(), &[]);
+    let code = |min: &str| {
+        mutsh_in(
+            work.path(),
+            &["run", "tiny.sh", "tiny.bats", "--rerun", "--fail-under", min],
+        )
+        .status
+        .code()
+    };
+    assert_eq!(code("66.7"), Some(0)); // ちょうどなら通る(`<` を `<=` にすると 1)
+    assert_eq!(code("66.8"), Some(1));
+}
+
+/// 疑似端末を作る。(master, slave)
+fn pty() -> (fs::File, fs::File) {
+    use std::os::fd::FromRawFd;
+    let (mut m, mut s) = (0, 0);
+    let r = unsafe { libc::openpty(&mut m, &mut s, std::ptr::null_mut(), std::ptr::null(), std::ptr::null()) };
+    assert_eq!(r, 0, "openpty に失敗しました");
+    unsafe { (fs::File::from_raw_fd(m), fs::File::from_raw_fd(s)) }
+}
+
+/// slave を持つ全員が閉じる(EIO)まで読む。
+fn read_all(mut master: fs::File) -> String {
+    let mut buf = Vec::new();
+    let _ = std::io::Read::read_to_end(&mut master, &mut buf);
+    String::from_utf8_lossy(&buf).into_owned()
+}
+
+#[test]
+fn progress_counts_are_shown_on_a_terminal() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny();
+    let (master, slave) = pty();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_mutsh"))
+        .args(["run", "tiny.sh", "tiny.bats"])
+        .env("TERM", "xterm")
+        .current_dir(work.path())
+        .stdout(Stdio::null())
+        .stderr(slave) // 端末のときだけ、進捗(k= s= u= t=)が出る
+        .spawn()
+        .unwrap();
+    let screen = read_all(master);
+    assert!(child.wait().unwrap().success());
+    assert!(screen.contains("k=6 s=3 u=0 t=0"), "{screen:?}");
+}
+
+#[test]
+fn unviable_mutants_are_counted_on_a_terminal() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tempfile::tempdir().unwrap();
+    fs::write(work.path().join("x.sh"), "#!/usr/bin/env bash\necho a && echo b\n").unwrap();
+    fs::write(
+        work.path().join("x.bats"),
+        "@test \"runs\" {\n  run bash x.sh\n  [ \"$status\" -eq 0 ]\n}\n",
+    )
+    .unwrap();
+    // 構文エラーになる変更だけを作るルール(`&&` → `&&&`)
+    let mut v: Value = serde_json::from_str(include_str!("../rules/rules.json")).unwrap();
+    v["replace"] = serde_json::json!([{"name": "broken", "old": "&&", "new": "&&&"}]);
+    fs::write(work.path().join("my.json"), v.to_string()).unwrap();
+
+    let (master, slave) = pty();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_mutsh"))
+        .args(["run", "x.sh", "x.bats", "--rules", "my.json", "--out", "r.json"])
+        .env("TERM", "xterm")
+        .current_dir(work.path())
+        .stdout(Stdio::null())
+        .stderr(slave)
+        .spawn()
+        .unwrap();
+    let screen = read_all(master);
+    assert!(child.wait().unwrap().success());
+    assert!(screen.contains("k=0 s=0 u=1 t=0"), "{screen:?}");
+}
+
+#[test]
+fn report_uses_color_only_on_a_terminal_without_no_color() {
+    if missing(&["bats"]) {
+        return;
+    }
+    let work = tiny();
+    run_tiny(work.path(), &[]);
+    let has_escape = |no_color: bool| {
+        let (master, slave) = pty();
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_mutsh"));
+        cmd.arg("report")
+            .current_dir(work.path())
+            .stdout(slave)
+            .env_remove("NO_COLOR");
+        if no_color {
+            cmd.env("NO_COLOR", "1");
+        }
+        let mut child = cmd.spawn().unwrap();
+        drop(cmd); // 親が持っている slave を閉じる
+        let screen = read_all(master);
+        child.wait().unwrap();
+        screen.contains('\x1b')
+    };
+    assert!(has_escape(false), "端末なら色が付く");
+    assert!(!has_escape(true), "NO_COLOR があれば付かない");
+}

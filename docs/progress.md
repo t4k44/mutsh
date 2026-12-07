@@ -1,6 +1,6 @@
 # 進捗状況
 
-最終更新: 2026-12-06 / 対象バージョン: 0.1.1
+最終更新: 2026-12-07 / 対象バージョン: 0.1.1
 
 Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A〜F の 6 段階で、すべて完了。2026-12-06 に GitHub で公開した(v0.1.1)。これからやることは `docs/TODO.md`。
 
@@ -16,9 +16,12 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 
 ## 現在の数字
 
-- テスト 157 件(単体 114、`tests/cli.rs` 16、`tests/run_e2e.rs` 19、`tests/report_golden.rs` 4、golden の analysis / mutants / list / run が各 1)。すべて通る。
+<!-- stats:begin (scripts/stats.fish --write で更新する。手では書き換えない) -->
+- テスト 166 件(2026-12-07 時点): unit 116 / analysis_golden 1 / cli 17 / list_golden 1 / mutants_golden 1 / report_golden 4 / run_e2e 25 / run_golden 1
+- 行数: `src/` 4932、`tests/` 1503
+<!-- stats:end -->
+- 上のテストはすべて通る(落ちているときは、`stats.fish` が数えない)。
 - `cargo fmt --check`、`cargo clippy --all-targets` も通る(警告 0)。
-- コードは `src/` 約 4,800 行、`tests/` 約 1,150 行。
 - 実行時間(サンドボックス、release、`--jobs 2`): `run` は tiny で Python 1.65s / Rust 1.21s、jqdemo で 1.43s / 0.97s。`list ftest.fish` は 0.24s / 0.01s。テストの実行が大半なので、`run` の差は小さい。
 
 ## 実プロジェクトでの確認(ユーザーの環境)
@@ -78,6 +81,7 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 - GitHub で公開した(https://github.com/t4k44/mutsh)。バージョンは 0.1.1 で、タグ `v0.1.1` を push した。入れ方は `cargo install --git https://github.com/t4k44/mutsh.git --locked`(`--tag v0.1.1` で版を固定できる)。
 - 公開前の確認として、個人のパス・トークン・個人メモ(`docs/memo.md`)が、ソースと履歴に入っていないことを見た。
 - README に、CI のバッジとミューテーションテストの説明を足した。
+- README に、coverage と mutation のバッジを足した(shields.io の endpoint バッジ。`badges/coverage.json` と `badges/mutation.json` を、`scripts/badges.fish` で更新する。下の「全体のミューテーションテストとバッジ」)。
 - 公開後の予定: `--runner fishtape`(`docs/TODO.md` のバックログ)。
 
 ### Rust 側のミューテーションテスト(cargo-mutants)
@@ -99,6 +103,19 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
   - 等価: `syntax.rs:203`(`idx` は常に 1 以上)、`syntax.rs:185`(raw_string は常に引用符を 2 つ含む。可能性が高い)、`exec.rs:77:70`(`unwrap_or(-1)` には届かない)。
   - テストしにくい: `exec.rs:311`(構文チェックは数ミリ秒で終わり、中断を挟めない)、`backends.rs` の `supports_abort`(外側。今の bats では `true` で正しい)。
 - timeout は、位置が進まなくなって固まる mutant(hang で検出できている)。
+- 上の表は `--lib` だけの結果。その後の全体の結果は、下の「全体のミューテーションテストとバッジ」(missed は `exec.rs:311` の 1 件だけ)。
+
+### 全体のミューテーションテストとバッジ(2026-12-07)
+- 単体テストだけ(`-- --lib`)ではなく、全部のテストで `cargo mutants` を回した。初回は 529 件で、19 missed / 448 caught / 48 unviable / 14 timeout、66 分。missed 19 件のうち 11 件は `main.rs`(CLI 層)に集中していた(進捗の件数表示、色、`finish_write`、`--fail-under` の境界など。進捗バーは端末でしか出ないので、pipe で回す E2E では見えなかった)。
+- missed を減らすために足したテスト:
+  - `tests/cli.rs`: `/dev/full` に書けないとき、終了コード 2 と `error:`(`finish_write`)。
+  - `tests/run_e2e.rs`: 先頭の行の `abort=` / `timeout=`(`--timeout`、既定の下限 30 秒、`--no-abort`)。遅いベースラインでの既定の timeout(ベースライン × 10)。`--fail-under` の境界(score がちょうど最小値なら通る)。疑似端末(`libc::openpty`)での進捗の件数(k / s / u / t)と、`report` の色(`NO_COLOR` あり・なし)。
+  - 単体: `exit_of`(シグナルは負の数、停止は -1)、空の jq プログラム `jq '' f`。
+- `syntax.rs` の jq プログラム検出のガードを、`saturating_sub` と `end >= start` に書き換えた(等価な変異をなくすため。空のプログラムは残り、長さ 0 の壊れたノードは捨てる、という元の挙動は変えていない)。
+- `.cargo/mutants.toml`: `test_tool = "nextest"`、`timeout_multiplier = 3`、`exclude_re`(`default_jobs`、`supports_abort`。どちらも環境依存で、テストでは区別できない)。nextest は `cargo test` より 1 回あたり約 3 秒速い(24.8 秒と 21.8 秒)。timeout の mutant が全体の約 3 分の 1 の時間を使っていた(14 件 × 94 秒)ので、自動の timeout を 94 秒から 50 秒に縮めた。
+- 再実行の結果: 513 件で、1 missed / 447 caught / 48 unviable / 17 timeout、24 分(66 分から短縮)。missed は `exec.rs:311` の 1 件だけ(構文チェックは数ミリ秒で終わり、その最中に中断を挟めない。タイミング依存)。
+- バッジの数字は、coverage が行カバレッジ 98%(`cargo-llvm-cov`)、mutation が 99%。mutation は `(caught + timeout) / (caught + timeout + missed)` = 99.8% の切り捨て。timeout を検出扱いにしないと 96.1%(`447 / 465`)。
+- `scripts/badges.fish`: `cargo llvm-cov` と `cargo mutants` を回し、`badges/coverage.json` と `badges/mutation.json`(shields.io の endpoint 形式)を書く。全体で 20 分以上かかるので、リリース前などに手で回す。普段の確認は、変更分だけに絞る(`cargo mutants --in-diff`)。
 
 ## Python 版側の変更
 
@@ -119,3 +136,5 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 - ユーザー環境で、古いバイナリのまま動かしてテストが部分的に落ちた → 先に `cargo build --release` する(`AGENTS.md` のルール 6)。
 - Edition 2024 で `gen` が予約語だった → フィールド名を `generate` などに変更。
 - `tree-sitter` 0.27 が Rust 1.90 を要求 → `rust-version = "1.90"`。
+- cargo-mutants の自動の timeout が長く、無限ループ系の mutant(14 件)だけで全体の約 3 分の 1(約 22 分)を使っていた → `.cargo/mutants.toml` の `timeout_multiplier` で縮めた。
+- 進捗の件数と色は、端末でしか出ないので、pipe で回す E2E では確かめられず、cargo-mutants の missed として見つかった → 疑似端末(`openpty`)で動かすテストを足した。

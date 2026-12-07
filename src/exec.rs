@@ -873,4 +873,11 @@ mod tests {
         .unwrap_err();
         assert!(format!("{e:#}").contains("t.sh"), "{e:#}");
     }
+
+    #[test]
+    fn exit_of_reports_a_signal_as_a_negative_number() {
+        assert_eq!(exit_of(ExitStatus::from_raw(9)), Exit::Code(-9)); // SIGKILL
+        assert_eq!(exit_of(ExitStatus::from_raw(3 << 8)), Exit::Code(3)); // exit 3
+        assert_eq!(exit_of(ExitStatus::from_raw(0x7f)), Exit::Code(-1));
+    }
 }

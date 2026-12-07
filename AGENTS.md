@@ -19,7 +19,7 @@ bash / fish スクリプト用のミューテーションテストツール(Rust
 ## 作業のルール
 
 1. **日本語で書く**。コメント・doc・README・コミットメッセージ・ユーザーへの返答。識別子は英語。
-2. **シェルのコマンドは fish の構文で書く**(ユーザーのシェルは fish)。`export X=1`、`$(...)`、`<(...)` などの bash の書き方を渡さない。リポジトリのスクリプトも fish(`tools/*.fish`)。
+2. **シェルのコマンドは fish の構文で書く**(ユーザーのシェルは fish)。`export X=1`、`$(...)`、`<(...)` などの bash の書き方を渡さない。リポジトリのスクリプトも fish(`tools/*.fish`、`scripts/*.fish`)。
 3. **区切りごとに緑にする**。`cargo fmt --check`、`cargo clippy --all-targets`、`cargo test` のすべてが通り、警告が 0。
 4. **方針が分かれる点は、決める前にユーザーへ短く質問する**
 5. **区切りごとに記録する**。`docs/progress.md` に追記し、`docs/TODO.md` を更新する(完了した項目は progress へ移す)。
@@ -35,16 +35,26 @@ cargo build --release
 cargo test
 cargo fmt --check; and cargo clippy --all-targets
 
-# E2E が飛ばされていないか(bats・fish・jq が無いと「skip:」と出して成功扱いになる)
-cargo test -- --nocapture 2>&1 | rg 'skip:'
+# テストの件数と行数を、docs/progress.md の stats:begin 〜 stats:end の間に書く(この間は手で書き換えない)
+# E2E が飛ばされていると(bats・fish・jq が無いと「skip:」と出して成功扱いになる)、警告が出る
+fish scripts/stats.fish --write
+# 書き込まずに、標準出力へ出すだけ
+fish scripts/stats.fish
 
 # 動かしてみる
 cargo run -- list FILE --strings all --jq ops
 cargo run --example dump_analysis -- FILE          # 構文解析の結果(JSON)
 cargo run --example dump_mutants -- FILE --all-combos
 
-# ミューテーションテスト(mutsh 自身。単体テストだけで回す。メモリは cgroup で制限する)
+# ミューテーションテスト(mutsh 自身)。設定は .cargo/mutants.toml(nextest、timeout_multiplier、exclude_re)
+# 普段: 変更分だけ
+git diff HEAD > /tmp/mutsh.diff; and cargo mutants --in-diff /tmp/mutsh.diff
+# ファイルを絞って、全部のテストで回す(メモリは cgroup で制限する)
+systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 cargo mutants -f src/FILE.rs -j 2
+# 速く回したいとき: 単体テストだけ(E2E でしか守っていない部分は missed に見える)
 systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 cargo mutants -f src/FILE.rs -j 2 --timeout 8 -- --lib
+# 全体(20 分以上かかる)と、バッジ(badges/*.json)の更新。リリース前などに回す
+fish scripts/badges.fish
 ```
 
 ## 構成
@@ -90,7 +100,7 @@ systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 cargo mutants -f s
 | golden(list) | `tests/list_golden.rs` | `list` の表示が一致 |
 | golden(run) | `tests/run_golden.rs` | `run` の mutant ごとの status が一致(bats・fish・jq が要る) |
 | golden(report) | `tests/report_golden.rs` | 結果 JSON・台帳・quickfix の形が golden と一致 |
-| E2E | `tests/run_e2e.rs`、`tests/cli.rs` | 終了コード、結果 JSON、台帳・再開・行範囲、Ctrl-C など |
+| E2E | `tests/run_e2e.rs`、`tests/cli.rs` | 終了コード、結果 JSON、台帳・再開・行範囲、Ctrl-C、疑似端末(pty)での進捗と色 など |
 
 - 入力は `tests/fixtures/corpus/`(解析・mutant・list)と `tests/fixtures/run/`(run)。正解は `tests/golden/`。
 - **bats・fish・jq が PATH に無いと、E2E と golden(run)は「skip:」と出して成功扱いになる**。全部走ったかは `-- --nocapture` で確認する。
@@ -104,5 +114,6 @@ systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 cargo mutants -f s
 - 子プロセスの出力が閉じない(孫プロセスが出力を持ったまま残る)ときは、タイムアウトとして止める。
 - Ctrl-C のテストは `/proc` を読むので Linux 専用。
 - `tempfile` は本体でも使う(dev-dependency ではない)。
+- `cargo mutants` の全体の結果で、既知の missed は `exec.rs:311` の 1 件(構文チェック中の中断。タイミング依存)。`default_jobs` と `supports_abort` は、環境依存で等価なので、`.cargo/mutants.toml` の `exclude_re` で外してある。
 - cargo-mutants を `-- --lib` で回すと、E2E や golden でしか守っていない部分が missed に見える(`bats_help`、`parse_timing` など)。気になる mutant は、`-F` で絞って、`--lib` なしで回す。
 - `Cargo.lock` はコミットする(バイナリのクレートで、`cargo install --locked` に使う)。依存を上げたら、lock も一緒にコミットする。
