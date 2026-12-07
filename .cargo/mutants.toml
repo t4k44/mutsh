@@ -1,3 +1,0 @@
-test_tool = "nextest"
-timeout_multiplier = 3
-exclude_re = ["default_jobs", "supports_abort"]

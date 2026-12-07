@@ -24,9 +24,10 @@ bash / fish スクリプト用のミューテーションテストツール(Rust
 4. **方針が分かれる点は、決める前にユーザーへ短く質問する**
 5. **区切りごとに記録する**。`docs/progress.md` に追記し、`docs/TODO.md` を更新する(完了した項目は progress へ移す)。
 6. **実プロジェクトで試すときは、先に `cargo build --release` してから `target/release/mutsh` を使う**。
-7. 外に影響する操作(`cargo publish`、`git push`)は、頼まれたときだけ行う。
+7. 外に影響する操作(`cargo publish`、`git push`、`jj git push`、`scripts/release.fish`)は、頼まれたときだけ行う。
 8. `docs/memo.md` はユーザーの個人メモ(`.gitignore` 済み)。読み書きしない。
 9. **golden を黙って作り直して通さない**。`tests/golden/` は、廃止した Python 版の出力で、固定の正解。テストが落ちたら、まず原因を調べる。Rust 側の誤りなら直す。仕様として変えるなら、ユーザーに確認する。
+10. **バージョン管理は jj**(git と colocated)。コミットは `jj commit -m ...`、push は `jj git push --bookmark main`。`git commit`・`git add` は使わない(作業コピーの変更は jj が自動で取り込む)。タグだけは `jj tag set vX.Y.Z -r @-` で打ち、`git push origin refs/tags/vX.Y.Z` で 1 つだけ送る(`jj git push` はタグを送らない)。
 
 ## コマンド(fish)
 
@@ -34,6 +35,8 @@ bash / fish スクリプト用のミューテーションテストツール(Rust
 cargo build --release
 cargo test
 cargo fmt --check; and cargo clippy --all-targets
+# CI と同じ検査(fmt・clippy・test)。リリースの前に通す(release.fish の中でも呼ばれる)
+fish scripts/check.fish
 
 # テストの件数と行数を、docs/progress.md の stats:begin 〜 stats:end の間に書く(この間は手で書き換えない)
 # E2E が飛ばされていると(bats・fish・jq が無いと「skip:」と出して成功扱いになる)、警告が出る
@@ -55,6 +58,10 @@ systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 cargo mutants -f s
 systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 cargo mutants -f src/FILE.rs -j 2 --timeout 8 -- --lib
 # 全体(20 分以上かかる)と、バッジ(badges/*.json)の更新。リリース前などに回す
 fish scripts/badges.fish
+
+# リリース(jj)。バージョンを上げ、check.fish を通し、main とタグ(v 付き)を push する。push の前に [y/N] で確認する
+fish scripts/release.fish -p        # パッチ(0.1.2 -> 0.1.3)。-m はマイナー(0.2.0)、-M はメジャー(1.0.0)、VERSION は直接指定
+fish scripts/release.fish -m -n     # 上げるバージョンを表示するだけ(何も変えない)
 ```
 
 ## 構成
