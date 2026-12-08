@@ -1,0 +1,83 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "既存リリースへバイナリを追加するタグ（空欄なら最新タグ）"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      ASSET: mutsh-x86_64-unknown-linux-gnu.tar.gz
+
+    steps:
+      - name: 対象タグを決める
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tag="${INPUT_TAG}"
+            if [ -z "${tag}" ]; then
+              tag="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/tags?per_page=100" --jq '.[].name' \
+                | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+                | sort -V \
+                | tail -n 1)"
+              test -n "${tag}"
+            fi
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "RELEASE_TAG=${tag}" >> "${GITHUB_ENV}"
+
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.target.outputs.tag }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: タグと Cargo.toml のバージョンが一致するか確認
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          test "v${version}" = "${RELEASE_TAG}"
+
+      - name: ビルド
+        run: cargo build --release --locked
+
+      - name: 動作確認
+        run: ./target/release/mutsh --version
+
+      - name: tar.gz に固める
+        run: |
+          mkdir dist
+          cp target/release/mutsh README.md LICENSE.md dist/
+          tar -C dist -czf "${ASSET}" mutsh README.md LICENSE.md
+          sha256sum "${ASSET}" > "${ASSET}.sha256"
+
+      - name: GitHub Release にアップロード
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release upload "${RELEASE_TAG}" "${ASSET}" "${ASSET}.sha256" --clobber
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Release ${RELEASE_TAG} does not exist." >&2
+            exit 1
+          else
+            gh release create "${RELEASE_TAG}" "${ASSET}" "${ASSET}.sha256" \
+              --title "${RELEASE_TAG}" \
+              --generate-notes
+          fi
