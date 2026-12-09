@@ -286,6 +286,13 @@ fn write_target(path: &Path, content: &str) -> io::Result<()> {
     fs::write(path, content) // 既存のファイルへの上書きなので、実行権限は保たれる
 }
 
+/// 元の対象(変異なし)が、構文チェックを通るか確かめる。`dir` は root、`target` はそこからの相対パス。
+/// 通らないなら、全 mutant が unviable になって何も確かめられない(言語の取り違えなど)。
+/// `run` は、時間のかかるベースラインの前に、これで止める。
+pub fn check_target_syntax(lang: Lang, dir: &Path, target: &str, cancel: Option<&AtomicBool>) -> Result<Output> {
+    run_with(&lang.syntax_cmd(target), dir, SYNTAX_CHECK_TIMEOUT, true, cancel)
+}
+
 /// `dir` の中の対象を mutant に書き換えて、構文チェック → (jq なら)jq のコンパイル → テスト、の順に試す。
 /// 中断されたら None。
 pub fn run_mutant(ctx: &Ctx, m: &Mutant, dir: &Path, cancel: &AtomicBool) -> Result<Option<Outcome>> {
@@ -689,6 +696,36 @@ mod tests {
         assert_eq!(fs::read_to_string(ws.dirs[0].join("t.sh")).unwrap(), "echo killme\n");
         // 元のプロジェクトは触らない
         assert_eq!(fs::read_to_string(root.path().join("t.sh")).unwrap(), TEXT);
+    }
+
+    #[test]
+    fn check_target_syntax_passes_a_valid_target_and_reports_a_broken_one() {
+        let root = project();
+        let cancel = AtomicBool::new(false);
+        let ok = check_target_syntax(Lang::Bash, root.path(), "t.sh", Some(&cancel)).unwrap();
+        assert_eq!(ok.exit, Exit::Code(0));
+
+        fs::write(root.path().join("t.sh"), "function f\n  echo a\nend\n").unwrap(); // fish の構文
+        let bad = check_target_syntax(Lang::Bash, root.path(), "t.sh", Some(&cancel)).unwrap();
+        assert_ne!(bad.exit, Exit::Code(0));
+        assert!(
+            bad.text.contains("t.sh"),
+            "チェックの出力(どこが悪いか)を持つ: {}",
+            bad.text
+        );
+    }
+
+    #[test]
+    fn check_target_syntax_runs_in_the_given_directory_and_does_not_touch_the_target() {
+        let root = project();
+        let before = fs::read_to_string(root.path().join("t.sh")).unwrap();
+        let cancel = AtomicBool::new(false);
+        // 相対パスは、dir を基準に読まれる
+        let o = check_target_syntax(Lang::Bash, root.path(), "t.sh", Some(&cancel)).unwrap();
+        assert_eq!(o.exit, Exit::Code(0));
+        let missing = check_target_syntax(Lang::Bash, root.path(), "nope.sh", Some(&cancel)).unwrap();
+        assert_ne!(missing.exit, Exit::Code(0), "無いファイルは通らない");
+        assert_eq!(fs::read_to_string(root.path().join("t.sh")).unwrap(), before);
     }
 
     #[test]

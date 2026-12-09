@@ -12,6 +12,7 @@ use indicatif::{ProgressBar, ProgressStyle};
 
 use mutsh::cli::{Cli, Command, GenArgs, IgnoreArgs, LEDGER, ListArgs, RESULTS, ReportArgs, RunArgs};
 use mutsh::exec::{self, Ctx, Exit, Workspace};
+use mutsh::lang::Picked;
 use mutsh::mutants::{self, JqMode, Mutant};
 use mutsh::store::{self, LedgerEntry, Status};
 use mutsh::{backends::Runner, plan, project, report, rules};
@@ -28,14 +29,32 @@ fn main() -> ExitCode {
     }
 }
 
-/// 対象を root からの相対パスにして読み、mutant を作る。mutant の ID に入る名前は、その相対パス。
-fn generate(target: &Path, root: &Path, args: &GenArgs) -> Result<(String, String, Vec<Mutant>)> {
+/// 対象から作った mutant と、読んだ内容・言語の判定。
+struct Generated {
+    /// root からの相対パス(mutant の ID に入る名前)
+    rel: String,
+    text: String,
+    mutants: Vec<Mutant>,
+    picked: Picked,
+}
+
+/// 対象を root からの相対パスにして読み、言語を決めて、mutant を作る。
+/// 言語は `--lang` > 拡張子 > シバン(1 行目)> bash の順で決める。対応していないシバンは警告する。
+fn generate(target: &Path, root: &Path, args: &GenArgs) -> Result<Generated> {
     let rel = project::rel_path(root, target)?;
-    let lang = args.lang.pick(target);
-    let rules = rules::load(args.rules.as_deref(), lang)?;
     let text = fs::read_to_string(root.join(&rel)).with_context(|| format!("{rel} を読めません"))?;
-    let ms = mutants::generate(&text, &rel, &rules, lang, &args.options()).with_context(|| rel.clone())?;
-    Ok((rel, text, ms))
+    let picked = args.lang.detect(target, text.lines().next().unwrap_or(""));
+    if let Some(w) = &picked.warning {
+        eprintln!("警告: {w}");
+    }
+    let rules = rules::load(args.rules.as_deref(), picked.lang)?;
+    let mutants = mutants::generate(&text, &rel, &rules, picked.lang, &args.options()).with_context(|| rel.clone())?;
+    Ok(Generated {
+        rel,
+        text,
+        mutants,
+        picked,
+    })
 }
 
 fn skipped(ms: &[Mutant]) -> usize {
@@ -56,7 +75,7 @@ fn mutant_line(line: usize, id: &str, op: &str, original: &str, mutated: &str) -
 }
 
 fn cmd_list(a: &ListArgs) -> Result<ExitCode> {
-    let (_, _, ms) = generate(&a.target, &a.root, &a.generate)?;
+    let ms = generate(&a.target, &a.root, &a.generate)?.mutants;
     let mut out = BufWriter::new(io::stdout().lock());
     finish_write((|| {
         for m in &ms {
@@ -151,8 +170,13 @@ fn cmd_run(a: &RunArgs) -> Result<ExitCode> {
     if a.generate.jq == JqMode::Ops && exec::which("jq").is_none() {
         bail!("--jq ops には jq が必要です(変異後の jq の構文エラーを見分けるため)");
     }
-    let (rel_t, text, all) = generate(&a.target, &root, &a.generate)?;
-    let lang = a.generate.lang.pick(&a.target);
+    let Generated {
+        rel: rel_t,
+        text,
+        mutants: all,
+        picked,
+    } = generate(&a.target, &root, &a.generate)?;
+    let lang = picked.lang;
 
     // 振り分け: 台帳(等価)/ pragma(skip)/ 前回の結果から引き継ぐ / 今回回す
     let ledger_path = a.ledger.clone().unwrap_or_else(|| root.join(LEDGER));
@@ -179,6 +203,33 @@ fn cmd_run(a: &RunArgs) -> Result<ExitCode> {
             }
         }
     })?;
+
+    // 元の対象が構文チェックを通らないと、全 mutant が unviable になり、何も確かめられない
+    // (言語の取り違えなど)。時間のかかるベースラインの前に止める
+    let syntax = exec::check_target_syntax(lang, &root, &rel_t, Some(&cancel))?;
+    match syntax.exit {
+        Exit::Cancelled => return Ok(ExitCode::from(INTERRUPTED)),
+        Exit::Code(0) => {}
+        exit => {
+            eprintln!(
+                "対象 {rel_t} が、{} の構文チェックを通りません: {}",
+                lang.name(),
+                lang.syntax_cmd(&rel_t).join(" ")
+            );
+            if exit == Exit::Timeout {
+                eprintln!("(構文チェックが終わりませんでした)");
+            }
+            let tail = tail_chars(&syntax.text, 2000).trim_end();
+            if !tail.is_empty() {
+                eprintln!("{tail}");
+            }
+            eprintln!(
+                "言語の判定が違うか、対象に構文エラーがあります(言語の判定: {})。--lang bash|fish で指定できます",
+                picked.basis.describe()
+            );
+            return Ok(ExitCode::from(2));
+        }
+    }
 
     let t_start = Instant::now();
     let jobs = a.jobs.max(1);
@@ -212,8 +263,9 @@ fn cmd_run(a: &RunArgs) -> Result<ExitCode> {
         30f64.max(base_sec * 10.0)
     };
     eprintln!(
-        "baseline {base_sec:.1}s / mutants {} 件を実行 (jobs={jobs}, timeout={limit:.0}s, abort={use_abort}, 引き継ぎ {carried} 件, stale {stale} 件)",
-        todo.len()
+        "baseline {base_sec:.1}s / mutants {} 件を実行 (lang={}, jobs={jobs}, timeout={limit:.0}s, abort={use_abort}, 引き継ぎ {carried} 件, stale {stale} 件)",
+        todo.len(),
+        lang.name()
     );
 
     let bar = ProgressBar::new(todo.len() as u64);

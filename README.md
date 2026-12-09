@@ -48,7 +48,7 @@ mutsh run lifelog.sh tests/lifelog.bats
 
 ```sh
 ベースライン(変更なし)を確認中...
-baseline 2.2s / mutants 109 件を実行 (jobs=4, timeout=30s, abort=true, 引き継ぎ 0 件, stale 0 件)
+baseline 2.2s / mutants 109 件を実行 (lang=bash, jobs=4, timeout=30s, abort=true, 引き継ぎ 0 件, stale 0 件)
 k=109 s=0 u=0 t=0 ██████████████████████████████ 109/109 31s
 mutants: 111  killed: 109  survived: 0  unviable: 0  timeout: 0  equivalent: 0  skipped: 2
 score: 100.0%   (32.7s, baseline 2.15s)
@@ -59,6 +59,8 @@ mutant 1件あたり: 平均 1.1s / 中央値 1.06s / 最大 2.82s  (109 件, �
 - 進捗の `k` / `s` / `u` / `t` は、killed / survived / unviable / timeout の件数。
 - `引き継ぎ` は、`--rerun` や `--lines` で前回の結果から引き継いだ件数。`stale` は、前回の結果にあって今回は無くなった mutant(対象を書き換えて消えたもの)の件数。
 - `skipped` は、`# mutate: skip` の pragma で除外した件数。score には含まれない。
+- `unviable` は、変更後の対象が構文チェック(bash は `bash -n`、fish は `fish --no-execute`)を通らず、テストを回さなかった件数。score には含まれない。
+- 変更のない元の対象が構文チェックを通らないときは、ベースラインの前に、終了コード 2 で止まる(全件が unviable になるため)。言語の判定が違うときは `--lang` で指定する。
 
 ### run のオプション
 
@@ -79,7 +81,7 @@ mutant 1件あたり: 平均 1.1s / 中央値 1.06s / 最大 2.82s  (109 件, �
 | `--fail-under SCORE` | score がこれ未満なら終了コード 1 |
 | `--slowest N` | 遅い mutant と、遅いテストの上位 N 件を表示 |
 | `--runner auto\|bats\|ftest` | テストランナー。auto は `.bats` なら bats、それ以外は ftest |
-| `--lang auto\|bash\|fish` | 言語。auto は `.fish` なら fish |
+| `--lang auto\|bash\|fish` | 言語。auto は、拡張子(`.fish` は fish、`.sh` / `.bash` は bash)で決め、決まらなければ 1 行目のシバン(`#!/usr/bin/env fish` など)で決める。どれでもなければ bash。シバンが bash / sh / fish 以外なら、警告して bash として扱う |
 | `--root DIR` | プロジェクトのルート(既定は `.`)。対象とテストは、ここからの相対パスで記録される |
 
 ### report のオプション
@@ -110,7 +112,7 @@ set x (math a + 1)   # mutate: skip 境界は見ない    ← この行を除外
 #### `run`:
 - 0 = 完了
 - 1 = `--fail-under` 未満
-- 2 = エラー(ベースラインが通らない、ファイルが無い、など)
+- 2 = エラー(ベースラインが通らない、ファイルが無い、元の対象が構文チェックを通らない、など)
 - 130 = Ctrl-C で中断
 
 その他のサブコマンドは、0 = 成功、2 = エラー。

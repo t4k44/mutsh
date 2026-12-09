@@ -57,7 +57,7 @@ pub struct GenArgs {
     /// jq プログラムの変異。ops=jq 用の演算子を当てる
     #[arg(long, value_enum, default_value_t = JqMode::Skip)]
     pub jq: JqMode,
-    /// 言語。auto は拡張子で決める(.fish は fish)
+    /// 言語。auto は拡張子(.fish は fish、.sh / .bash は bash)で決め、決まらなければ 1 行目のシバンで決める(どれでもなければ bash)
     #[arg(long, value_enum, default_value_t = LangChoice::Auto)]
     pub lang: LangChoice,
 }

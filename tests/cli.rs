@@ -171,6 +171,55 @@ fn list_picks_the_language_by_extension_and_lang_overrides_it() {
 }
 
 #[test]
+fn list_picks_the_language_by_the_shebang_when_the_extension_does_not_decide() {
+    let dir = tempfile::tempdir().unwrap();
+    let body = "test -n \"$a\"; and test -z \"$b\"\n";
+    write(dir.path(), "tool", &format!("#!/usr/bin/env fish\n{body}"));
+    let o = mutsh_in(dir.path(), &["list", "tool"]);
+    assert!(
+        out(&o).contains("and_cmd_to_or"),
+        "拡張子なしは、シバンで fish: {}",
+        out(&o)
+    ); // fish のルール
+    assert_eq!(err(&o), "", "警告は出ない");
+
+    // 拡張子が決まるなら、シバンより拡張子
+    write(dir.path(), "tool.sh", &format!("#!/usr/bin/env fish\n{body}"));
+    let o = mutsh_in(dir.path(), &["list", "tool.sh"]);
+    assert!(
+        !out(&o).contains("and_cmd_to_or") && out(&o).contains("test_n_to_z"),
+        "{}",
+        out(&o)
+    );
+
+    // --lang の指定が最優先
+    let o = mutsh_in(dir.path(), &["list", "tool", "--lang", "bash"]);
+    assert!(
+        !out(&o).contains("and_cmd_to_or") && out(&o).contains("test_n_to_z"),
+        "{}",
+        out(&o)
+    );
+
+    // bash のシバンは bash
+    write(dir.path(), "tool2", &format!("#!/bin/bash\n{body}"));
+    let o = mutsh_in(dir.path(), &["list", "tool2"]);
+    assert!(out(&o).contains("test_n_to_z") && err(&o).is_empty(), "{}", out(&o));
+}
+
+#[test]
+fn list_warns_about_an_unsupported_interpreter_and_falls_back_to_bash() {
+    let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), "tool", "#!/usr/bin/env zsh\ntest -n \"$a\"\n");
+    let o = mutsh_in(dir.path(), &["list", "tool"]);
+    assert!(o.status.success(), "警告だけで、止めない: {}", err(&o));
+    let e = err(&o);
+    assert!(e.contains("警告") && e.contains("zsh") && e.contains("--lang"), "{e}");
+    assert!(out(&o).contains("test_n_to_z"), "bash のルールで作る: {}", out(&o));
+    // 警告は stderr だけ。list の表示(stdout)は変わらない
+    assert!(!out(&o).contains("警告"), "{}", out(&o));
+}
+
+#[test]
 fn list_rules_option_replaces_the_default_rules() {
     let dir = tempfile::tempdir().unwrap();
     let sh = write(dir.path(), "x.sh", "a && b\n");

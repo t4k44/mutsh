@@ -71,7 +71,7 @@ fish scripts/release.fish -m -n     # 上げるバージョンを表示するだ
 | ファイル | 役割 |
 |---|---|
 | `cli.rs` | clap の定義(`list` / `run` / `report` / `ignore` / `completion`)。既定のパス `RESULTS` / `LEDGER` |
-| `lang.rs` | 言語(bash / fish)の選択、構文チェックのコマンド、埋め込みルール |
+| `lang.rs` | 言語(bash / fish)の選択(`--lang` > 拡張子 > シバン > bash)、構文チェックのコマンド、埋め込みルール |
 | `rules.rs` | rules JSON の読み込み(`rules/rules.json`、`rules/rules-fish.json` は埋め込み) |
 | `syntax.rs` | tree-sitter での解析(bash: コメント・文字列・jq / fish: コメント)、`jq_scan` |
 | `mutants.rs` | mutant の生成、pragma(`# mutate: skip`)、ID、照合用の JSON 出力 |
@@ -93,6 +93,8 @@ fish scripts/release.fish -m -n     # 上げるバージョンを表示するだ
 - **Ctrl-C**は `ctrlc` でフラグを立て、実行中のテストを止め、そこまでの結果を書いて終了コード 130。2 回目で即終了。
 - **生き残りの判定**: bats は終了コード 0。ftest は終了コード 0 かつ、集計行 `Passed: N, Failed: 0` の N がベースラインと一致(途中で `exit 0` したものを検出するため)。
 - **unviable**: `bash -n` / `fish --no-execute` が失敗、または jq の mutant で jq のコンパイルが終了コード 3。テストは回さない。
+- **言語の決め方**: `--lang` の指定 > 拡張子(`.fish` は fish、`.sh` / `.bash` は bash)> 1 行目のシバン(`env` とそのオプションは読み飛ばす)> bash。シバンを見るのは、拡張子で決まらないファイル(`PATH` に置く実行ファイルなど)だけ。bash / sh / fish 以外のシバンは、警告して bash にする。`LangChoice::pick(target)` はシバンを見ない(テキストを持たない呼び出し用)ので、対象を読めるなら `detect(target, 1 行目)` を使う。
+- **元の対象の構文チェック**: `run` は、ベースラインの前に、変更のない対象を構文チェックにかける。通らなければ終了コード 2 で止める(言語の取り違えがあると、全 mutant が unviable になり、無言で空回りするため)。
 - **score** = (killed + timeout) / (killed + timeout + survived)。unviable・equivalent・skipped は含めない。
 - **タイムアウト**: ベースラインは 120 秒、mutant は `max(30, ベースライン × 10)` 秒(`--timeout` で上書き)。
 - **Unix 前提**(プロセスグループ、シンボリックリンク、パーミッション)。

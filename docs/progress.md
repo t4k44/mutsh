@@ -17,8 +17,8 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 ## 現在の数字
 
 <!-- stats:begin (scripts/stats.fish --write で更新する。手では書き換えない) -->
-- テスト 166 件(2026-12-07 時点): unit 116 / analysis_golden 1 / cli 17 / list_golden 1 / mutants_golden 1 / report_golden 4 / run_e2e 25 / run_golden 1
-- 行数: `src/` 4932、`tests/` 1503
+- テスト 181 件(2026-12-09 時点): unit 126 / analysis_golden 1 / cli 19 / list_golden 1 / mutants_golden 1 / report_golden 4 / run_e2e 28 / run_golden 1
+- 行数: `src/` 5218、`tests/` 1617
 <!-- stats:end -->
 - 上のテストはすべて通る(落ちているときは、`stats.fish` が数えない)。
 - `cargo fmt --check`、`cargo clippy --all-targets` も通る(警告 0)。
@@ -117,6 +117,15 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 - バッジの数字は、coverage が行カバレッジ 98%(`cargo-llvm-cov`)、mutation が 99%。mutation は `(caught + timeout) / (caught + timeout + missed)` = 99.8% の切り捨て。timeout を検出扱いにしないと 96.1%(`447 / 465`)。
 - `scripts/badges.fish`: `cargo llvm-cov` と `cargo mutants` を回し、`badges/coverage.json` と `badges/mutation.json`(shields.io の endpoint 形式)を書く。全体で 20 分以上かかるので、リリース前などに手で回す。普段の確認は、変更分だけに絞る(`cargo mutants --in-diff`)。
 
+### 言語のシバン判定と、元の対象の構文チェック(2026-12-09)
+- きっかけ(ユーザーの環境): 拡張子なしの fish スクリプト(`jj-release`、シバン `#!/usr/bin/env fish`)に `mutsh run jj-release tests/` を実行したところ、auto が bash と判定し(`.fish` のときだけ fish だった)、54 件すべてが `bash -n` を通らず unviable になった。killed 0 / survived 0 で、テストは 1 件も回らなかった。ベースラインはテストしか確かめないので、気づけなかった。
+- 言語の決め方を、`--lang` > 拡張子(`.fish` / `.sh` / `.bash`)> 1 行目のシバン > bash にした(`lang::LangChoice::detect`)。シバンは `env` とそのオプション(`-S`、`-i`、`-u NAME`、`NAME=値`)を読み飛ばして、コマンド名の末尾で決める。bash / sh / fish 以外(zsh、python3 など)は、警告して bash にする。拡張子で決まるファイルは、シバンを見ない(`.sh` に fish のシバン → bash)。
+- `LangChoice::pick(target)` は、シバンを見ないまま残した(テキストを持たない呼び出し用。`tests/*_golden.rs` と `examples/` が使っているので、golden は触っていない)。`main.rs` は、対象を読んでから `detect` を呼ぶ(`generate` が `Generated { rel, text, mutants, picked }` を返す)。
+- `run` は、ベースラインの前に、変更のない対象を構文チェックにかける(`exec::check_target_syntax`)。通らなければ、チェックの出力の末尾と「言語の判定が違うか、構文エラーがある(判定の根拠: …)。`--lang` で指定できる」を出して、終了コード 2 で止まる。テストは回さず、結果も書かない。
+- 実行の先頭行に `lang=bash|fish` を足した(誤判定に気づけるように)。
+- テスト: 単体(`lang.rs` のシバン解析・優先順位・警告、`exec.rs` の `check_target_syntax`)、`tests/cli.rs`(list のシバン判定と警告)、`tests/run_e2e.rs`(構文チェックで止まる、`--lang` で直る、拡張子なしの fish を ftest で実行)。新しい統合テスト 5 件は、修正前のコードでは落ちることを確認した。
+- 未対応(TODO のバックログ): unviable の割合が高いときの警告。
+
 ## Python 版側の変更
 
 - `mutate` 0.3.1: 結果 JSON と台帳の既定の置き場所を、root 直下から `tests/` へ移した(`tests/mutate-results.json`、`tests/.mutate-ignore.json`)。`report` と `ignore` に `--root` を追加。
@@ -130,6 +139,8 @@ Python 版 `mutate`(0.3.1)を Rust(`mutsh`)に移行している。計画は A�
 - Python 版は ftest プロジェクトくらいでしか使っていない。
 
 ## 起きたことと対処(次に気をつけること)
+
+- 拡張子なしの fish スクリプトが bash と判定され、全 mutant が unviable になった(結果は killed 0 / survived 0 で、何も確かめていなかった)→ シバンでも判定し、`run` の最初に元の対象の構文チェックを通すようにした。ベースラインがテストだけを確かめていたので、「対象の構文チェック」が抜けていた。
 
 - `compare_analysis.fish` が、両方の実行が失敗したときに「same」と出していた → 終了コードを見て、`ERROR` / `MISSING` と出すように修正。
 - Ctrl-C のテストで、別のプロセスの引数に数字が含まれて誤検出した → 引数の完全一致で探すように修正。

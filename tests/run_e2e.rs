@@ -215,6 +215,70 @@ fn a_failing_baseline_exits_2_shows_the_output_and_writes_nothing() {
 }
 
 #[test]
+fn a_target_that_fails_the_syntax_check_stops_before_the_baseline() {
+    if missing(&["bats"]) {
+        return;
+    }
+    // fish の構文を、bash として読ませる(拡張子 .sh なので bash になる)。全 mutant が unviable になる状況
+    let work = tempfile::tempdir().unwrap();
+    fs::write(work.path().join("x.sh"), "function f\n    echo a\nend\n").unwrap();
+    fs::write(
+        work.path().join("x.bats"),
+        "@test \"never run\" {\n  touch ran.marker\n}\n",
+    )
+    .unwrap();
+    let o = mutsh_in(work.path(), &["run", "x.sh", "x.bats"]);
+    assert_eq!(o.status.code(), Some(2));
+    let e = err(&o);
+    assert!(
+        e.contains("構文チェックを通りません") && e.contains("bash -n x.sh") && e.contains("--lang"),
+        "{e}"
+    );
+    assert!(e.contains("拡張子"), "判定の根拠(拡張子)を示す: {e}");
+    assert!(!e.contains("ベースライン"), "時間のかかるベースラインの前に止める: {e}");
+    assert!(!work.path().join("ran.marker").exists(), "テストは回さない");
+    assert!(!work.path().join("tests").exists(), "結果は書かない");
+}
+
+#[test]
+fn lang_option_fixes_a_wrong_guess_and_the_run_proceeds() {
+    if missing(&["bats", "fish"]) {
+        return;
+    }
+    // 拡張子 .sh の中身が fish: 既定では bash の構文チェックで止まるが、--lang fish なら進む
+    let work = tempfile::tempdir().unwrap();
+    fs::write(work.path().join("x.sh"), "function f\n    echo a\nend\n").unwrap();
+    fs::write(work.path().join("x.bats"), "@test \"ok\" {\n  true\n}\n").unwrap();
+    let o = mutsh_in(work.path(), &["run", "x.sh", "x.bats", "--lang", "fish"]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(err(&o).contains("lang=fish"), "{}", err(&o));
+}
+
+#[test]
+fn an_extensionless_fish_target_is_run_as_fish_by_its_shebang() {
+    if missing(&["fish"]) {
+        return;
+    }
+    // tiny_fish の対象を、拡張子なしの実行ファイルにして、シバンを付ける
+    let work = tempfile::tempdir().unwrap();
+    copy_dir(&tests_dir().join("fixtures/run/tiny_fish"), work.path());
+    let body = fs::read_to_string(work.path().join("tiny.fish")).unwrap();
+    fs::remove_file(work.path().join("tiny.fish")).unwrap();
+    fs::write(work.path().join("tiny"), format!("#!/usr/bin/env fish\n{body}")).unwrap();
+    let t = work.path().join("tests/test_tiny.fish");
+    let text = fs::read_to_string(&t).unwrap().replace("../tiny.fish", "../tiny");
+    fs::write(&t, text).unwrap();
+
+    let o = mutsh_in(work.path(), &["run", "tiny", "tests"]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(err(&o).contains("lang=fish"), "シバンから fish と判定する: {}", err(&o));
+    let r = json(&work.path().join("tests/mutate-results.json"));
+    let n = |k: &str| r["summary"][k].as_u64().unwrap();
+    assert_eq!(n("unviable"), 0, "bash と取り違えると、全部 unviable になる");
+    assert!(n("killed") > 0, "{r}");
+}
+
+#[test]
 fn a_baseline_that_does_not_finish_is_reported_as_a_timeout() {
     if missing(&["bats"]) {
         return;
